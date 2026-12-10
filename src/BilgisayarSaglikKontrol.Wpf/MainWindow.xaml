@@ -1,0 +1,175 @@
+<Window x:Class="BilgisayarSaglikKontrol.Wpf.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Bilgisayar Sağlık Kontrol Merkezi"
+        Width="1440"
+        Height="900"
+        MinWidth="1024"
+        MinHeight="700"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource PrimaryTextBrush}"
+        FontFamily="{DynamicResource ApplicationFontFamily}"
+        WindowStartupLocation="CenterScreen">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="258" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0"
+                Background="{DynamicResource SidebarBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,0,1,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Border Padding="20,22,18,20"
+                        BorderBrush="{DynamicResource DividerBrush}"
+                        BorderThickness="0,0,0,1">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="46" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="40"
+                                Height="40"
+                                Style="{StaticResource IconBoxStyle}"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center"
+                                Background="{DynamicResource AccentSurfaceBrush}"
+                                BorderBrush="{DynamicResource AccentPrimaryBrush}"
+                                CornerRadius="8">
+                            <TextBlock HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       FontFamily="{DynamicResource GlyphFontFamily}"
+                                       FontSize="19"
+                                       Foreground="{DynamicResource AccentSecondaryBrush}"
+                                       Text="&#xEB51;" />
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock FontSize="15.5"
+                                       FontWeight="SemiBold"
+                                       Text="Sağlık Kontrol Merkezi"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip="Sağlık Kontrol Merkezi" />
+                            <TextBlock Margin="0,4,0,0"
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       Text="Windows sistem yönetimi"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <ScrollViewer Grid.Row="1"
+                              Margin="0,10,0,10"
+                              HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding NavigationItems}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Button Margin="10,2"
+                                            Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}"
+                                            CommandParameter="{Binding}">
+                                        <Button.Style>
+                                            <Style BasedOn="{StaticResource NavigationButtonStyle}"
+                                                   TargetType="{x:Type Button}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="Background"
+                                                                Value="{DynamicResource AccentSurfaceBrush}" />
+                                                        <Setter Property="Foreground"
+                                                                Value="{DynamicResource PrimaryTextBrush}" />
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="30" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock VerticalAlignment="Center"
+                                                       FontFamily="{DynamicResource GlyphFontFamily}"
+                                                       FontSize="17"
+                                                       Foreground="{Binding RelativeSource={RelativeSource AncestorType={x:Type Button}}, Path=Foreground}"
+                                                       Text="{Binding IconGlyph}" />
+                                            <TextBlock Grid.Column="1"
+                                                       VerticalAlignment="Center"
+                                                       Text="{Binding Title}" />
+                                        </Grid>
+                                    </Button>
+                                    <Border Width="3"
+                                            Height="26"
+                                             Margin="10,0,0,0"
+                                            HorizontalAlignment="Left"
+                                            VerticalAlignment="Center"
+                                            Background="{DynamicResource AccentBrush}"
+                                            CornerRadius="0,3,3,0">
+                                        <Border.Style>
+                                            <Style TargetType="{x:Type Border}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                    </Border>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <Border Grid.Row="2"
+                         Padding="10"
+                        BorderBrush="{DynamicResource DividerBrush}"
+                        BorderThickness="0,1,0,0">
+                    <Button Command="{Binding ExitCommand}"
+                            Style="{StaticResource ExitButtonStyle}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Width="28"
+                                       FontFamily="{DynamicResource GlyphFontFamily}"
+                                       FontSize="17"
+                                       Text="&#xE8BB;" />
+                            <TextBlock Text="Uygulamadan Çık" />
+                        </StackPanel>
+                    </Button>
+                </Border>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Column="1" Background="{DynamicResource AppBackgroundBrush}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="38" />
+            </Grid.RowDefinitions>
+            <ContentControl Background="{DynamicResource AppBackgroundBrush}"
+                            Content="{Binding CurrentViewModel}" />
+            <Border Grid.Row="1"
+                     Padding="20,0"
+                    Background="{DynamicResource SidebarBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="0,1,0,0">
+                <Grid>
+                    <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                        <Ellipse Width="7" Height="7" Margin="0,0,9,0"
+                                 Fill="{DynamicResource StatusGoodBrush}" />
+                        <TextBlock VerticalAlignment="Center"
+                                   FontSize="11.5"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Text="Gerçek zamanlı sistem ve ağ verileri izleniyor." />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

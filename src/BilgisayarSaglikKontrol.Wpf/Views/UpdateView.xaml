@@ -1,0 +1,354 @@
+<UserControl x:Class="BilgisayarSaglikKontrol.Wpf.Views.UpdateView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:BilgisayarSaglikKontrol.Wpf.Controls">
+    <ScrollViewer HorizontalContentAlignment="Stretch"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+        <Grid Margin="32"
+              Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType={x:Type ScrollViewer}}, Converter={StaticResource SubtractDoubleConverter}, ConverterParameter=64}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <controls:PageHeaderControl IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Updates/windows-update.png"
+                                            IconSize="72"
+                                            Title="Güncelleme Kontrolü"
+                                            Subtitle="Windows Update, yüklü sürücüler ve güvenlik sağlayıcılarının gerçek durumunu görüntüleyin." />
+                <StackPanel Grid.Column="1"
+                            Width="270"
+                            Margin="18,0,0,0"
+                            HorizontalAlignment="Right">
+                    <Button MinWidth="170"
+                            Command="{Binding CheckNowCommand}"
+                            Content="Şimdi Kontrol Et"
+                            Style="{StaticResource PrimaryButtonStyle}" />
+                    <Button MinWidth="170"
+                            Margin="0,8,0,0"
+                            Command="{Binding InstallAvailableUpdatesCommand}"
+                            Content="Seçilen güncellemeleri indir ve kur"
+                            Style="{StaticResource SecondaryButtonStyle}" />
+                    <ProgressBar Height="7"
+                                  Margin="0,10,0,0"
+                                  IsIndeterminate="True"
+                                  Style="{StaticResource DarkProgressBarStyle}"
+                                  Visibility="{Binding IsWorking, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    <TextBlock Margin="0,7,0,0"
+                               HorizontalAlignment="Right"
+                               Style="{StaticResource CaptionStyle}"
+                               Text="{Binding LastCheckText}" />
+                </StackPanel>
+            </Grid>
+
+            <UniformGrid Grid.Row="1" Margin="0,26,0,0" Columns="4">
+                <controls:MetricCard Margin="0,0,7,0"
+                                     AccentBrush="{DynamicResource AccentBrush}"
+                                     IconGlyph="&#xE895;"
+                                     IconSize="76"
+                                     IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Updates/windows-updates.png"
+                                     Title="Windows Güncellemeleri"
+                                     Value="{Binding WindowsUpdateStatus}" />
+                <controls:MetricCard Margin="7,0"
+                                     AccentBrush="{DynamicResource PurpleBrush}"
+                                     IconGlyph="&#xE9F5;"
+                                     IconSize="76"
+                                     IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Updates/driver-information.png"
+                                     Title="Sürücü Bilgileri"
+                                     Value="{Binding DriverInformationStatus}" />
+                <controls:MetricCard Margin="7,0"
+                                     AccentBrush="{Binding SecurityAccentBrush}"
+                                     IconGlyph="&#xE83D;"
+                                     IconSize="76"
+                                     IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Updates/security-status.png"
+                                     Title="Güvenlik Durumu"
+                                     Value="{Binding SecurityStatus}" />
+                <controls:MetricCard Margin="7,0,0,0"
+                                     AccentBrush="{DynamicResource CyanBrush}"
+                                     IconGlyph="&#xE7F8;"
+                                     IconSize="76"
+                                     IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Updates/application-version.png"
+                                     Title="Uygulama Sürümü"
+                                     Value="{Binding ApplicationVersion}" />
+            </UniformGrid>
+
+            <StackPanel Grid.Row="2" Margin="0,16,0,0">
+                <Border Padding="20"
+                        Background="{DynamicResource SubtleSurfaceBrush}"
+                        BorderBrush="{Binding OverallAccentBrush}"
+                        BorderThickness="1"
+                        CornerRadius="12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="50"
+                                Height="50"
+                                Background="{Binding OverallAccentBrush}"
+                                CornerRadius="25"
+                                Opacity="0.9">
+                            <TextBlock HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       FontFamily="{DynamicResource GlyphFontFamily}"
+                                       FontSize="23"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       Text="{Binding OverallIconGlyph}" />
+                        </Border>
+                        <StackPanel Grid.Column="1"
+                                    Margin="16,0,0,0"
+                                    VerticalAlignment="Center">
+                            <TextBlock FontSize="17"
+                                       FontWeight="SemiBold"
+                                       Text="Genel Güncelleme Durumu" />
+                            <TextBlock Margin="0,6,0,0"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                       Text="{Binding OverallStatus, Converter={StaticResource NullToPlaceholderConverter}}" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="2"
+                                   VerticalAlignment="Center"
+                                   FontFamily="{DynamicResource GlyphFontFamily}"
+                                   FontSize="38"
+                                   Foreground="{Binding OverallAccentBrush}"
+                                   Text="{Binding OverallIconGlyph}" />
+                    </Grid>
+                </Border>
+
+                <WrapPanel Margin="0,12,0,0">
+                    <Button Command="{Binding OpenWindowsUpdateCommand}"
+                            Content="Windows Update Ayarlarını Aç"
+                            Style="{StaticResource SecondaryButtonStyle}" />
+                    <Button Margin="10,0,0,0"
+                            Command="{Binding OpenNvidiaCommand}"
+                            Content="NVIDIA App / Sürücü Sayfası"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Visibility="{Binding ShowNvidiaActions, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    <Button Margin="10,0,0,0"
+                            Command="{Binding OpenMyAsusCommand}"
+                            Content="MyASUS'u Aç"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Visibility="{Binding ShowAsusActions, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    <Button Margin="10,0,0,0"
+                            Command="{Binding OpenAsusSupportCommand}"
+                            Content="ASUS Destek"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Visibility="{Binding ShowAsusActions, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                </WrapPanel>
+                <TextBlock Margin="0,10,0,0"
+                           Foreground="{DynamicResource SecondaryTextBrush}"
+                           Text="{Binding StatusMessage}"
+                           TextWrapping="Wrap" />
+                <TextBlock Margin="0,4,0,0"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           Text="{Binding CheckProgressText}"
+                           Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                <TextBlock Margin="0,6,0,0"
+                           Foreground="{DynamicResource WarningBrush}"
+                           Text="{Binding ErrorMessage}"
+                           TextWrapping="Wrap"
+                           Visibility="{Binding ErrorMessage, Converter={StaticResource NullToVisibilityConverter}}" />
+            </StackPanel>
+
+            <Grid Grid.Row="3" Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.1*" />
+                    <ColumnDefinition Width="1*" />
+                </Grid.ColumnDefinitions>
+
+                <controls:SectionCard Margin="0,0,8,0"
+                                      AccentBrush="{DynamicResource AccentBrush}"
+                                      IconGlyph="&#xE896;"
+                                      IconSize="64"
+                                      IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Updates/pending-updates.png"
+                                       Subtitle="{Binding WindowsUpdatesSubtitle}"
+                                      Title="Bekleyen Güncellemeler">
+                    <controls:SectionCard.Body>
+                        <Grid MinHeight="310">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <ProgressBar Height="7"
+                                         Margin="0,0,0,12"
+                                         IsIndeterminate="True"
+                                         Style="{StaticResource DarkProgressBarStyle}"
+                                         Visibility="{Binding IsWindowsUpdateLoading, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            <Grid Grid.Row="1">
+                                <DataGrid ItemsSource="{Binding PendingUpdates}"
+                                          Style="{StaticResource DarkDataGridStyle}"
+                                          Visibility="{Binding PendingUpdates.Count, Converter={StaticResource CollectionVisibilityConverter}}">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Width="54" Header="Kur">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <CheckBox HorizontalAlignment="Center"
+                                                          IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Width="2.2*" Header="Güncelleme">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock VerticalAlignment="Center" Text="{Binding Title}"
+                                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Width="*" Binding="{Binding KbArticle}" Header="KB" />
+                                    <DataGridTextColumn Width="1.2*" Binding="{Binding Category}" Header="Kategori" />
+                                    <DataGridTextColumn Width="*" Binding="{Binding Size}" Header="Boyut" />
+                                    <DataGridTextColumn Width="*" Binding="{Binding Status}" Header="Durum" />
+                                </DataGrid.Columns>
+                                </DataGrid>
+                                <controls:EmptyStateControl IconGlyph="&#xE73E;" Title="Bekleyen güncelleme yok"
+                                                            Description="{Binding PendingEmptyMessage}"
+                                                            Visibility="{Binding PendingUpdates.Count, Converter={StaticResource CollectionVisibilityConverter}, ConverterParameter=Empty}" />
+                            </Grid>
+                        </Grid>
+                    </controls:SectionCard.Body>
+                </controls:SectionCard>
+
+                <controls:SectionCard Grid.Column="1"
+                                      Margin="8,0,0,0"
+                                      AccentBrush="{DynamicResource CyanBrush}"
+                                      IconGlyph="&#xE823;"
+                                      IconSize="64"
+                                      IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Updates/update-history.png"
+                                       Subtitle="{Binding UpdateHistorySubtitle}"
+                                      Title="Güncelleme Geçmişi">
+                    <controls:SectionCard.Body>
+                        <Grid MinHeight="310">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <ProgressBar Height="7"
+                                         Margin="0,0,0,12"
+                                         IsIndeterminate="True"
+                                         Style="{StaticResource DarkProgressBarStyle}"
+                                         Visibility="{Binding IsWindowsUpdateLoading, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            <Grid Grid.Row="1">
+                                <DataGrid ItemsSource="{Binding UpdateHistory}"
+                                          Style="{StaticResource DarkDataGridStyle}"
+                                          Visibility="{Binding UpdateHistory.Count, Converter={StaticResource CollectionVisibilityConverter}}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Width="1.1*" Binding="{Binding Date}" Header="Tarih" />
+                                    <DataGridTemplateColumn Width="2.2*" Header="Açıklama">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock VerticalAlignment="Center" Text="{Binding Title}"
+                                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Width="*" Binding="{Binding Operation}" Header="İşlem" />
+                                    <DataGridTextColumn Width="*" Binding="{Binding Result}" Header="Sonuç" />
+                                </DataGrid.Columns>
+                                </DataGrid>
+                                <controls:EmptyStateControl IconGlyph="&#xE823;" Title="Güncelleme geçmişi bulunamadı"
+                                                            Description="{Binding HistoryEmptyMessage}"
+                                                            Visibility="{Binding UpdateHistory.Count, Converter={StaticResource CollectionVisibilityConverter}, ConverterParameter=Empty}" />
+                            </Grid>
+                        </Grid>
+                    </controls:SectionCard.Body>
+                </controls:SectionCard>
+            </Grid>
+
+            <Grid Grid.Row="4" Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="0.9*" />
+                    <ColumnDefinition Width="1.4*" />
+                </Grid.ColumnDefinitions>
+
+                <controls:SectionCard Margin="0,0,8,0"
+                                      AccentBrush="{DynamicResource PurpleBrush}"
+                                      IconGlyph="&#xE950;"
+                                      IconSize="64"
+                                      IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Updates/bios-system.png"
+                                       Subtitle="{Binding SystemInformationSubtitle}"
+                                      Title="BIOS ve Sistem">
+                    <controls:SectionCard.Body>
+                        <ItemsControl ItemsSource="{Binding BiosDetails}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <controls:DetailRowControl Label="{Binding Label}"
+                                                               Value="{Binding Value}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </controls:SectionCard.Body>
+                </controls:SectionCard>
+
+                <controls:SectionCard Grid.Column="1"
+                                      Margin="8,0,0,0"
+                                      AccentBrush="{DynamicResource AccentBrush}"
+                                      IconGlyph="&#xE7F4;"
+                                      IconSize="64"
+                                      IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Updates/display-driver.png"
+                                       Subtitle="{Binding DriversSubtitle}"
+                                      Title="Ekran Kartı ve Sürücü Bilgileri">
+                    <controls:SectionCard.Body>
+                        <Grid MinHeight="220">
+                            <DataGrid ItemsSource="{Binding DisplayDrivers}"
+                                      Style="{StaticResource DarkDataGridStyle}"
+                                      Visibility="{Binding DisplayDrivers.Count, Converter={StaticResource CollectionVisibilityConverter}}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Width="1.7*" Binding="{Binding Name}" Header="Ekran Kartı" />
+                                    <DataGridTextColumn Width="*" Binding="{Binding Manufacturer}" Header="Üretici" />
+                                    <DataGridTextColumn Width="1.2*" Binding="{Binding InstalledVersion}" Header="Sürücü" />
+                                    <DataGridTextColumn Width="*" Binding="{Binding DriverDate}" Header="Tarih" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <TextBlock HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                       Text="Ekran kartı sürücü bilgisi alınamadı."
+                                       Visibility="{Binding DisplayDrivers.Count, Converter={StaticResource CollectionVisibilityConverter}, ConverterParameter=Empty}" />
+                        </Grid>
+                    </controls:SectionCard.Body>
+                </controls:SectionCard>
+            </Grid>
+
+            <controls:SectionCard Grid.Row="5"
+                                  Margin="0,16,0,32"
+                                  AccentBrush="{Binding SecurityAccentBrush}"
+                                  IconGlyph="&#xE83D;"
+                                  IconSize="64"
+                                  IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Updates/security-details.png"
+                                   Subtitle="{Binding SecuritySubtitle}"
+                                  Title="Güvenlik Ayrıntıları">
+                <controls:SectionCard.Body>
+                    <ItemsControl ItemsSource="{Binding SecurityDetails}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Width="300"
+                                        Margin="0,0,12,10"
+                                        Padding="10"
+                                        Background="{DynamicResource SubtleSurfaceBrush}"
+                                        CornerRadius="8">
+                                    <controls:DetailRowControl Label="{Binding Label}"
+                                                               Value="{Binding Value}" />
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </controls:SectionCard.Body>
+            </controls:SectionCard>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

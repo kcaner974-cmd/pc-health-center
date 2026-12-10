@@ -1,0 +1,197 @@
+<UserControl x:Class="BilgisayarSaglikKontrol.Wpf.Views.DiskView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:BilgisayarSaglikKontrol.Wpf.Controls">
+    <ScrollViewer HorizontalContentAlignment="Stretch"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+        <Grid Margin="32"
+              Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType={x:Type ScrollViewer}}, Converter={StaticResource SubtractDoubleConverter}, ConverterParameter=64}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Grid>
+                <controls:PageHeaderControl Title="Disk Durumu"
+                                            Subtitle="Disklerinizin kapasite ve kullanım durumunu ayrıntılı olarak inceleyin." />
+                <Button HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Padding="14,7"
+                        Command="{Binding ReturnToDashboardCommand}"
+                        Content="← Dashboard'a dön"
+                        Style="{StaticResource SecondaryButtonStyle}" />
+            </Grid>
+
+            <Grid Grid.Row="1" Margin="0,26,0,0">
+                <ItemsControl ItemsSource="{Binding Disks}"
+                              Visibility="{Binding Disks.Count, Converter={StaticResource CollectionVisibilityConverter}}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="1" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Margin="7"
+                                    HorizontalContentAlignment="Stretch"
+                                    Padding="0"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Command="{Binding DataContext.SelectDiskCommand, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}"
+                                    CommandParameter="{Binding}"
+                                    Cursor="Hand">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="{x:Type Button}">
+                                        <ContentPresenter />
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <controls:DiskCardControl AccentBrush="{Binding AccentBrush}"
+                                                          DiskName="{Binding Name}"
+                                                          DiskType="{Binding DiskType}"
+                                                          FileSystem="{Binding FileSystem}"
+                                                          FreeSpace="{Binding FreeSpace}"
+                                                          IsSystemDrive="{Binding Disk.IsSystemDrive}"
+                                                          IsSelected="{Binding IsSelected}"
+                                                          StatusText="{Binding StatusText}"
+                                                          TotalSpace="{Binding TotalSpace}"
+                                                          UsagePercentage="{Binding UsagePercentage}"
+                                                          UsedSpace="{Binding UsedSpace}"
+                                                          VolumeLabel="{Binding VolumeLabel}" />
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Border MinHeight="205"
+                        Style="{StaticResource CardStyle}"
+                        Visibility="{Binding Disks.Count, Converter={StaticResource CollectionVisibilityConverter}, ConverterParameter=Empty}">
+                    <Grid>
+                        <controls:EmptyStateControl IconGlyph="&#xEDA2;" Title="Disk bilgisi bulunamadı"
+                                                    Description="{Binding EmptyMessage}"
+                                                    Visibility="{Binding LoadingMessage, Converter={StaticResource NullToVisibilityConverter}, ConverterParameter=Invert}" />
+                        <controls:LoadingIndicatorControl Message="{Binding LoadingMessage}"
+                                                          Visibility="{Binding LoadingMessage, Converter={StaticResource NullToVisibilityConverter}}" />
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Grid.Row="2" Margin="0,2,0,32">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <controls:SectionCard Margin="0,0,8,0"
+                                      AccentBrush="{DynamicResource AccentBrush}"
+                                      IconGlyph="&#xE8A5;"
+                                      IconSize="64"
+                                      IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Disk/disk-properties.png"
+                                      Title="Disk Özellikleri">
+                    <controls:SectionCard.Body>
+                        <Grid MinHeight="255">
+                            <DataGrid ItemsSource="{Binding SelectedDiskProperties}"
+                                      Style="{StaticResource DarkDataGridStyle}"
+                                      Visibility="{Binding SelectedDiskProperties.Count, Converter={StaticResource CollectionVisibilityConverter}}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Width="*" Binding="{Binding Label}" Header="Özellik" />
+                                    <DataGridTextColumn Width="1.4*"
+                                                        Binding="{Binding Value, Converter={StaticResource NullToPlaceholderConverter}}"
+                                                        Header="Değer" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <TextBlock Style="{StaticResource EmptyStateTextStyle}"
+                                       Visibility="{Binding SelectedDiskProperties.Count, Converter={StaticResource CollectionVisibilityConverter}, ConverterParameter=Empty}" />
+                        </Grid>
+                    </controls:SectionCard.Body>
+                </controls:SectionCard>
+
+                <controls:SectionCard Grid.Column="1"
+                                      Margin="8,0,0,0"
+                                      AccentBrush="{DynamicResource PurpleBrush}"
+                                      IconGlyph="&#xE9D2;"
+                                      IconSize="64"
+                                      IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Disk/disk-usage-distribution.png"
+                                      Title="Disk Kullanım Dağılımı">
+                    <controls:SectionCard.Body>
+                        <Grid MinHeight="255">
+                            <Grid Visibility="{Binding UsageCategories.Count, Converter={StaticResource CollectionVisibilityConverter}}">
+                                <ItemsControl Margin="0,4,0,0"
+                                              ItemsSource="{Binding UsageCategories}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Height="36">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="18" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Ellipse Width="9"
+                                                         Height="9"
+                                                         Margin="0,0,9,0"
+                                                         VerticalAlignment="Center"
+                                                         Fill="{Binding AccentBrush}"
+                                                         Stroke="{DynamicResource SurfaceRaisedBrush}"
+                                                         StrokeThickness="1" />
+                                                <TextBlock Grid.Column="1"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                                           Text="{Binding Label}"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           ToolTip="{Binding Label}" />
+                                                <TextBlock Grid.Column="2"
+                                                           Margin="16,0,0,0"
+                                                           VerticalAlignment="Center"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                                           Text="{Binding Value}"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           ToolTip="{Binding Value}" />
+                                                <Border Grid.ColumnSpan="3"
+                                                        VerticalAlignment="Bottom"
+                                                        BorderBrush="{DynamicResource BorderBrush}"
+                                                        BorderThickness="0,0,0,1" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                            <Grid Visibility="{Binding UsageCategories.Count, Converter={StaticResource CollectionVisibilityConverter}, ConverterParameter=Empty}">
+                                <controls:LoadingIndicatorControl HorizontalAlignment="Center"
+                                                                  VerticalAlignment="Center"
+                                                                  Message="{Binding UsageAnalysisStatus}"
+                                                                  Visibility="{Binding IsUsageAnalysisLoading, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                <StackPanel HorizontalAlignment="Center"
+                                            VerticalAlignment="Center">
+                                    <StackPanel.Style>
+                                        <Style TargetType="{x:Type StackPanel}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsUsageAnalysisLoading}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <Grid Width="170" Height="118">
+                                        <Ellipse Stroke="{DynamicResource GaugeTrackBrush}" StrokeThickness="18" />
+                                        <TextBlock Style="{StaticResource EmptyStateTextStyle}" />
+                                    </Grid>
+                                    <TextBlock Margin="0,14,0,0"
+                                               Foreground="{DynamicResource SecondaryTextBrush}"
+                                               Text="{Binding UsageAnalysisStatus}" />
+                                    <Button Margin="0,16,0,0"
+                                            HorizontalAlignment="Center"
+                                            Command="{Binding AnalyzeDiskCommand}"
+                                            Content="Klasör Kullanımını Analiz Et"
+                                            Style="{StaticResource SecondaryButtonStyle}" />
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </controls:SectionCard.Body>
+                </controls:SectionCard>
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

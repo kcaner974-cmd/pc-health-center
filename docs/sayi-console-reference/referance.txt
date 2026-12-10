@@ -1,0 +1,1044 @@
+
+
+SAYI\_Console\_Dashboard\_Kodlari.md
+
+**Sayfa**
+
+**/1**
+
+````
+# SAYI Console - Ana Ekran Dashboard Kaynak Kodu
+
+Uretildi: 2026-08-21 15:36 | SAYI Console 1.0.0 | Kok: `C:\OguzUnal\SAYI Console`
+
+Ana ekrandaki 11 gauge karti: **CPU, RAM, Disk I/O, Net Upload, Net Download, Total Servers,
+VCenter Servers, Windows Servers, Linux Servers, Physical Servers, Active RDP**.
+
+Kod dort dosyaya yayilmis durumda:
+
+| Dosya | Rolu |
+|---|---|
+| `Views\HomeView.xaml` | Kartlarin yerlesimi, Canvas, duzenleme modu (sadece dashboard bolumu) |
+| `Views\HomeView.xaml.cs` | Surukle-birak, koseden boyutlandirma, duzenin kaydedilmesi |
+| `ViewModels\HomeViewModel.cs` | Canli metrikler (CPU/RAM/Disk/Ag) ve sunucu sayaclari |
+| `Controls\Gauge.cs` | Kadran kontrolunun kendisi: cizim, otomatik olcekleme, ibre |
+
+## 1. Dashboard yerlesimi (XAML)
+
+`SAYIConsole.App\Views\HomeView.xaml`
+
+> Not: Bu dosyanin 38-161. satirlarindaki karsilama afisi dashboard'a ait olmadigi icin cikarildi. Asagida once ihtiyac duyulan kaynaklar (1-36), sonra dashboard bolumu (162-sonu) yer aliyor.
+
+```xml
+<UserControl x:Class="SayiConsole.App.Views.HomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="clr-namespace:SayiConsole.App.Controls"
+             Background="{StaticResource Bg0Brush}">
+    <UserControl.Resources>
+        <!-- Grid-paper background in edit mode (small squares for alignment) -->
+        <DrawingBrush x:Key="GridPaperBrush" TileMode="Tile" Viewport="0,0,14,14" ViewportUnits="Absolute" Stretch="None">
+            <DrawingBrush.Drawing>
+                <GeometryDrawing>
+                    <GeometryDrawing.Geometry>
+                        <RectangleGeometry Rect="0,0,14,14" />
+                    </GeometryDrawing.Geometry>
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="#243A4459" Thickness="1" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+
+        <!-- Gauge corner resize handle (visible in edit mode) -->
+        <Style x:Key="ResizeThumbStyle" TargetType="Thumb">
+            <Setter Property="Width" Value="18" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="Cursor" Value="SizeNWSE" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Border Background="Transparent">
+                            <Path Data="M 18,2 L 18,18 L 2,18 Z" Fill="{StaticResource AccentBrush}" Opacity="0.9" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+```
+
+```xml
+        <!-- Dashboard: background down to the bottom line; gauges drag-and-drop + resize -->
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,16,0,0" Padding="12,10">
+            <DockPanel>
+                <Grid DockPanel.Dock="Top" Margin="4,0,4,8">
+                    <TextBlock Text="Dashboard" VerticalAlignment="Center" FontWeight="Bold"
+                               FontSize="{StaticResource FontSizeSubtitle}" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="ResetLayoutBtn" Content="↺  Reset" Style="{StaticResource SecondaryButtonStyle}"
+                                Click="ResetLayout_Click" Visibility="Collapsed" Margin="0,0,6,0" Padding="12,5" />
+                        <ToggleButton x:Name="EditLayoutToggle" Content="✎  Edit Layout" Style="{StaticResource ViewToggleButtonStyle}"
+                                      Checked="EditLayout_Changed" Unchecked="EditLayout_Changed" />
+                    </StackPanel>
+                </Grid>
+                <!-- Vertical scrolling: the tiles span three rows, which is taller than the dashboard area on a
+                     non-maximized window. Without it the lower tiles were clipped away with no way to reach them. -->
+                <ScrollViewer x:Name="DashScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                              SizeChanged="DashScroll_SizeChanged">
+                    <Grid>
+                        <!-- Grid-paper background covers the Canvas (= the entire visible area) -->
+                        <Rectangle x:Name="GridPaper" Fill="{StaticResource GridPaperBrush}" Visibility="Collapsed"
+                                   HorizontalAlignment="Left" VerticalAlignment="Top"
+                                   Width="{Binding ActualWidth, ElementName=DashCanvas}"
+                                   Height="{Binding ActualHeight, ElementName=DashCanvas}" />
+                        <!-- Canvas fills the visible width; its HEIGHT is kept at least as tall as the lowest tile
+                             (UpdateCanvasHeight) so every tile stays reachable via the scrollbar. -->
+                        <!-- Top/Left alignment is REQUIRED: an element with an explicit Width/Height is CENTERED
+                             under the default Stretch alignment, so before the first SizeChanged (when the canvas is
+                             still shorter than the viewport) every tile was drawn ~100 px too low — and only snapped
+                             into place once a re-measure happened (e.g. toggling Edit Layout). -->
+                        <Canvas x:Name="DashCanvas" Background="Transparent" ClipToBounds="True"
+                                HorizontalAlignment="Left" VerticalAlignment="Top"
+                                Width="{Binding ViewportWidth, ElementName=DashScroll}">
+
+                            <!-- Gauges are free (no grouping header) - top row -->
+                            <Border x:Name="CardCpu" Canvas.Left="10" Canvas.Top="14" Style="{StaticResource DashTileStyle}">
+                                <Grid>
+                                    <ctrl:Gauge Margin="6" Value="{Binding Cpu}" Maximum="100" Caption="CPU" Icon="⚡" Suffix="%" Accent="#EF4444" />
+                                    <Thumb Style="{StaticResource ResizeThumbStyle}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="Collapsed" DragDelta="Tile_ResizeDelta" DragCompleted="Tile_ResizeCompleted" />
+                                </Grid>
+                            </Border>
+                            <Border x:Name="CardRam" Canvas.Left="196" Canvas.Top="14" Style="{StaticResource DashTileStyle}">
+                                <Grid>
+                                    <ctrl:Gauge Margin="6" Value="{Binding Ram}" Maximum="100" Caption="RAM" Icon="🧠" Suffix="%" Accent="#A855F7" />
+                                    <Thumb Style="{StaticResource ResizeThumbStyle}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="Collapsed" DragDelta="Tile_ResizeDelta" DragCompleted="Tile_ResizeCompleted" />
+                                </Grid>
+                            </Border>
+                            <Border x:Name="CardDisk" Canvas.Left="382" Canvas.Top="14" Style="{StaticResource DashTileStyle}">
+                                <Grid>
+                                    <!-- Throughput dials range themselves (see Gauge.AutoRange): an SSD idles at a few
+                                         MB/s and bursts past 2 GB/s, so no fixed full scale can serve both. -->
+                                    <ctrl:Gauge Margin="6" Value="{Binding Disk}" AutoRange="True" MinimumRange="50"
+                                                Caption="Disk I/O" Icon="💾" Suffix=" MB/s" ScaleSuffix=" GB/s" ScaleFactor="1000" Accent="#F59E0B" />
+                                    <Thumb Style="{StaticResource ResizeThumbStyle}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="Collapsed" DragDelta="Tile_ResizeDelta" DragCompleted="Tile_ResizeCompleted" />
+                                </Grid>
+                            </Border>
+                            <Border x:Name="CardNetUp" Canvas.Left="754" Canvas.Top="14" Style="{StaticResource DashTileStyle}">
+                                <Grid>
+                                    <ctrl:Gauge Margin="6" Value="{Binding NetUp}" AutoRange="True" MinimumRange="10"
+                                                Caption="Net Upload" Icon="⬆" Suffix=" Mb/s" ScaleSuffix=" Gb/s" ScaleFactor="1000" Accent="#3B82F6" />
+                                    <Thumb Style="{StaticResource ResizeThumbStyle}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="Collapsed" DragDelta="Tile_ResizeDelta" DragCompleted="Tile_ResizeCompleted" />
+                                </Grid>
+                            </Border>
+                            <Border x:Name="CardNetDown" Canvas.Left="568" Canvas.Top="14" Style="{StaticResource DashTileStyle}">
+                                <Grid>
+                                    <ctrl:Gauge Margin="6" Value="{Binding NetDown}" AutoRange="True" MinimumRange="10"
+                                                Caption="Net Download" Icon="⬇" Suffix=" Mb/s" ScaleSuffix=" Gb/s" ScaleFactor="1000" Accent="#06B6D4" />
+                                    <Thumb Style="{StaticResource ResizeThumbStyle}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="Collapsed" DragDelta="Tile_ResizeDelta" DragCompleted="Tile_ResizeCompleted" />
+                                </Grid>
+                            </Border>
+
+                            <!-- bottom row -->
+                            <Border x:Name="CardTotal" Canvas.Left="10" Canvas.Top="212" Style="{StaticResource DashTileStyle}">
+                                <Grid>
+                                    <ctrl:Gauge Margin="6" Value="{Binding TotalServers}" AutoRange="True" MinimumRange="500" Caption="Total Servers" Icon="🖥️" Accent="#10B981" />
+                                    <Thumb Style="{StaticResource ResizeThumbStyle}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="Collapsed" DragDelta="Tile_ResizeDelta" DragCompleted="Tile_ResizeCompleted" />
+                                </Grid>
+                            </Border>
+                            <Border x:Name="CardVCenter" Canvas.Left="196" Canvas.Top="212" Style="{StaticResource DashTileStyle}">
+                                <Grid>
+                                    <ctrl:Gauge Margin="6" Value="{Binding VCenterServerCount}" AutoRange="True" MinimumRange="500" Caption="VCenter Servers" Icon="☁" Accent="#38BDF8" />
+                                    <Thumb Style="{StaticResource ResizeThumbStyle}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="Collapsed" DragDelta="Tile_ResizeDelta" DragCompleted="Tile_ResizeCompleted" />
+                                </Grid>
+                            </Border>
+                            <Border x:Name="CardWindows" Canvas.Left="382" Canvas.Top="212" Style="{StaticResource DashTileStyle}">
+                                <Grid>
+                                    <ctrl:Gauge Margin="6" Value="{Binding WindowsServerCount}" AutoRange="True" MinimumRange="500" Caption="Windows Servers" Icon="🪟" Accent="#84CC16" />
+                                    <Thumb Style="{StaticResource ResizeThumbStyle}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="Collapsed" DragDelta="Tile_ResizeDelta" DragCompleted="Tile_ResizeCompleted" />
+                                </Grid>
+                            </Border>
+                            <Border x:Name="CardLinux" Canvas.Left="568" Canvas.Top="212" Style="{StaticResource DashTileStyle}">
+                                <Grid>
+                                    <ctrl:Gauge Margin="6" Value="{Binding LinuxServerCount}" AutoRange="True" MinimumRange="500" Caption="Linux Servers" Icon="🐧" Accent="#6366F1" />
+                                    <Thumb Style="{StaticResource ResizeThumbStyle}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="Collapsed" DragDelta="Tile_ResizeDelta" DragCompleted="Tile_ResizeCompleted" />
+                                </Grid>
+                            </Border>
+                            <Border x:Name="CardPhysical" Canvas.Left="754" Canvas.Top="212" Style="{StaticResource DashTileStyle}">
+                                <Grid>
+                                    <ctrl:Gauge Margin="6" Value="{Binding PhysicalServerCount}" AutoRange="True" MinimumRange="100" Caption="Physical Servers" Icon="🖧" Accent="#F97316" />
+                                    <Thumb Style="{StaticResource ResizeThumbStyle}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="Collapsed" DragDelta="Tile_ResizeDelta" DragCompleted="Tile_ResizeCompleted" />
+                                </Grid>
+                            </Border>
+
+                            <!-- third row: a single tile, centred under the five columns -->
+                            <Border x:Name="CardActive" Canvas.Left="382" Canvas.Top="414" Style="{StaticResource DashTileStyle}">
+                                <Grid>
+                                    <ctrl:Gauge Margin="6" Value="{Binding ActiveRdpCount}" AutoRange="True" MinimumRange="10" Caption="Active RDP" Icon="🖵" Accent="#EC4899" />
+                                    <Thumb Style="{StaticResource ResizeThumbStyle}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="Collapsed" DragDelta="Tile_ResizeDelta" DragCompleted="Tile_ResizeCompleted" />
+                                </Grid>
+                            </Border>
+                        </Canvas>
+                    </Grid>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>
+
+
+```
+
+## 2. Dashboard davranisi (code-behind)
+
+`SAYIConsole.App\Views\HomeView.xaml.cs`
+
+```csharp
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using SayiConsole.App.Controls;
+using SayiConsole.App.ViewModels;
+using SayiConsole.Server;
+using SayiConsole.Server.Logging;
+// Aliased: SayiConsole.Core.Config also declares an AppInfo, importing the whole namespace would make it ambiguous.
+using UnifiedConfig = SayiConsole.Core.Config.UnifiedConfig;
+
+namespace SayiConsole.App.Views;
+
+public partial class HomeView : UserControl
+{
+    private HomeViewModel? _vm;
+    private bool _wired;
+    private bool _editMode;
+
+    // Drag state
+    private Border? _dragTile;
+    private Point _dragStart;
+    private double _origLeft, _origTop;
+
+    private const double MinSize = 120, MaxSize = 360;
+
+    // Default tile position + size (for Reset): (X, Y, Size)
+    private static readonly Dictionary<string, (double X, double Y, double S)> Defaults = new()
+    {
+        // Two full rows of five (186 px step = 180 tile + 6 px gutter) and one centred tile underneath.
+        // Row 1 — live hardware:
+        ["CardCpu"] = (10, 14, 180), ["CardRam"] = (196, 14, 180), ["CardDisk"] = (382, 14, 180),
+        ["CardNetDown"] = (568, 14, 180), ["CardNetUp"] = (754, 14, 180),
+        // Row 2 — inventory:
+        ["CardTotal"] = (10, 212, 180), ["CardVCenter"] = (196, 212, 180), ["CardWindows"] = (382, 212, 180),
+        ["CardLinux"] = (568, 212, 180), ["CardPhysical"] = (754, 212, 180),
+        // Row 3 — sessions (centred under the grid: 10 + 2*186 = 382 is the middle column):
+        ["CardActive"] = (382, 414, 180),
+    };
+
+    // The layout lives in the shared settings file (SAYIConsoleConfig.json, section "dashboard_layout") — NOT in a
+    // file of its own. Earlier builds versioned the FILE NAME (dashboard_layout_v3/v4/v5...) to invalidate a stale
+    // layout when the default tile set changed; that worked but abandoned a file on every change. The version now
+    // lives INSIDE the section, so changing the defaults invalidates the old layout without leaving anything behind.
+    private const string LayoutSection = "dashboard_layout";
+    private const int LayoutVersion = 6;   // bump when the default tile set / arrangement changes
+
+    private sealed class LayoutData
+    {
+        public int Version { get; set; }
+        public Dictionary<string, double[]> Tiles { get; set; } = new();
+    }
+
+    public HomeView()
+    {
+        InitializeComponent();
+        DataContextChanged += OnDataContextChanged;
+        Loaded += OnLoaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (_wired) return;
+        _wired = true;
+        foreach (var t in Tiles())
+        {
+            t.PreviewMouseLeftButtonDown += Tile_MouseDown;
+            t.MouseMove += Tile_MouseMove;
+            t.PreviewMouseLeftButtonUp += Tile_MouseUp;
+        }
+        LoadLayout();
+        UpdateCanvasHeight();
+    }
+
+    private IEnumerable<Border> Tiles() => DashCanvas.Children.OfType<Border>();
+
+    /// <summary>
+    /// Keeps the canvas at least as tall as the lowest tile so the ScrollViewer can reach every tile. Without this
+    /// the canvas was exactly one viewport tall and ClipToBounds simply hid whatever did not fit.
+    /// </summary>
+    private void UpdateCanvasHeight()
+    {
+        double needed = 0;
+        foreach (var t in Tiles())
+        {
+            double top = Canvas.GetTop(t);
+            if (double.IsNaN(top)) top = 0;
+            double h = double.IsNaN(t.Height) ? (t.ActualHeight > 0 ? t.ActualHeight : MinSize) : t.Height;
+            needed = System.Math.Max(needed, top + h);
+        }
+        DashCanvas.Height = System.Math.Max(DashScroll.ViewportHeight, needed + 16);
+    }
+
+    private void DashScroll_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateCanvasHeight();
+
+    // ==================== Edit Layout ====================
+    private void EditLayout_Changed(object sender, RoutedEventArgs e)
+    {
+        _editMode = EditLayoutToggle.IsChecked == true;
+        ResetLayoutBtn.Visibility = _editMode ? Visibility.Visible : Visibility.Collapsed;
+        GridPaper.Visibility = _editMode ? Visibility.Visible : Visibility.Collapsed;
+        var accent = (Brush)FindResource("AccentBrush");
+        var normal = (Brush)FindResource("BorderDefaultBrush");
+        foreach (var t in Tiles())
+        {
+            t.BorderBrush = _editMode ? accent : normal;
+            t.BorderThickness = new Thickness(_editMode ? 2 : 1);
+            t.Cursor = _editMode ? Cursors.SizeAll : Cursors.Arrow;
+        }
+        foreach (var th in FindThumbs(DashCanvas))
+            th.Visibility = _editMode ? Visibility.Visible : Visibility.Collapsed;
+        // Not logged: toggling the dashboard's edit mode is a view state, not an application event.
+    }
+
+    private void Tile_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (!_editMode || sender is not Border tile) return;
+        if (IsInThumb(e.OriginalSource as DependencyObject)) return; // corner handle -> resize, not drag
+        _dragTile = tile;
+        _dragStart = e.GetPosition(DashCanvas);
+        _origLeft = Canvas.GetLeft(tile);
+        _origTop = Canvas.GetTop(tile);
+        tile.CaptureMouse();
+        Panel.SetZIndex(tile, 10);
+        e.Handled = true;
+    }
+
+    private void Tile_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (_dragTile is null || !_editMode) return;
+        var p = e.GetPosition(DashCanvas);
+        double nx = System.Math.Max(0, _origLeft + (p.X - _dragStart.X));
+        double ny = System.Math.Max(0, _origTop + (p.Y - _dragStart.Y));
+        Canvas.SetLeft(_dragTile, nx);
+        Canvas.SetTop(_dragTile, ny);
+    }
+
+    private void Tile_MouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_dragTile is null) return;
+        _dragTile.ReleaseMouseCapture();
+        Panel.SetZIndex(_dragTile, 0);
+        _dragTile = null;
+        UpdateCanvasHeight();   // a tile dragged lower must stay reachable
+        SaveLayout();
+    }
+
+    // Resize as a square via the corner handle
+    private void Tile_ResizeDelta(object sender, DragDeltaEventArgs e)
+    {
+        if (!_editMode || sender is not Thumb th) return;
+        if (OwnerTile(th) is not { } tile) return;
+        double d = (e.HorizontalChange + e.VerticalChange) / 2.0;
+        double n = System.Math.Clamp(tile.Width + d, MinSize, MaxSize);
+        tile.Width = n;
+        tile.Height = n;
+        UpdateCanvasHeight();
+        _resizedTile = th;          // remember: DragCompleted persists it (dragging a tile already saves)
+        e.Handled = true;
+    }
+
+    private Thumb? _resizedTile;
+
+    /// <summary>
+    /// The corner handle changed the size but nothing ever wrote it down — only moving a tile called
+    /// SaveLayout, so every resize was lost on the next launch. Save once the handle is released, not on every
+    /// delta (that would rewrite the config dozens of times per drag).
+    /// </summary>
+    private void Tile_ResizeCompleted(object sender, DragCompletedEventArgs e)
+    {
+        if (_resizedTile is null) return;
+        _resizedTile = null;
+        UpdateCanvasHeight();
+        SaveLayout();
+    }
+
+    private void ResetLayout_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var t in Tiles())
+            if (t.Name is { } n && Defaults.TryGetValue(n, out var d))
+            {
+                Canvas.SetLeft(t, d.X);
+                Canvas.SetTop(t, d.Y);
+                t.Width = d.S;
+                t.Height = d.S;
+            }
+        UpdateCanvasHeight();
+        SaveLayout();
+        AppLogger.Instance.Info("Dashboard layout reset to defaults", "UI");
+    }
+
+    // ==================== Persistence ====================
+    private void SaveLayout()
+    {
+        try
+        {
+            var data = new LayoutData { Version = LayoutVersion };
+            foreach (var t in Tiles())
+                if (!string.IsNullOrEmpty(t.Name))
+                    data.Tiles[t.Name] = new[] { Canvas.GetLeft(t), Canvas.GetTop(t), t.Width, t.Height };
+            UnifiedConfig.SetSection(LayoutSection, data);
+        }
+        catch (System.Exception ex) { AppLogger.Instance.Error($"Save dashboard layout failed: {ex.Message}", "UI"); }
+    }
+
+    private void LoadLayout()
+    {
+        try
+        {
+            var data = UnifiedConfig.GetSection<LayoutData>(LayoutSection);
+            // A layout saved for an older tile set is ignored on purpose: the defaults from XAML stay in place and
+            // the next save rewrites the section with the current version.
+            if (data is null || data.Version != LayoutVersion || data.Tiles.Count == 0) return;
+            foreach (var t in Tiles())
+                if (t.Name is { } n && data.Tiles.TryGetValue(n, out var a) && a.Length >= 2)
+                {
+                    Canvas.SetLeft(t, a[0]);
+                    Canvas.SetTop(t, a[1]);
+                    if (a.Length >= 4 && a[2] > 0 && a[3] > 0)
+                    {
+                        t.Width = System.Math.Clamp(a[2], MinSize, MaxSize);
+                        t.Height = System.Math.Clamp(a[3], MinSize, MaxSize);
+                    }
+                }
+        }
+        catch (System.Exception ex) { AppLogger.Instance.Error($"Load dashboard layout failed: {ex.Message}", "UI"); }
+    }
+
+
+    // ==================== Visual tree helpers ====================
+    private static bool IsInThumb(DependencyObject? d)
+    {
+        while (d is not null)
+        {
+            if (d is Thumb) return true;
+            d = VisualTreeHelper.GetParent(d);
+        }
+        return false;
+    }
+
+    private static Border? OwnerTile(DependencyObject? d)
+    {
+        while (d is not null)
+        {
+            if (d is Border b && b.Name.StartsWith("Card", StringComparison.Ordinal)) return b;
+            d = VisualTreeHelper.GetParent(d);
+        }
+        return null;
+    }
+
+    private static IEnumerable<Thumb> FindThumbs(DependencyObject root)
+    {
+        int n = VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < n; i++)
+        {
+            var c = VisualTreeHelper.GetChild(root, i);
+            if (c is Thumb th) yield return th;
+            else foreach (var x in FindThumbs(c)) yield return x;
+        }
+    }
+
+    // ==================== Gauge greeting animation ====================
+    private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (_vm is not null) _vm.GreetRequested -= GreetGauges;
+        _vm = DataContext as HomeViewModel;
+        if (_vm is not null) _vm.GreetRequested += GreetGauges;
+    }
+
+    private void GreetGauges()
+    {
+        foreach (var g in FindGauges(this)) g.Greet();
+    }
+
+    private static IEnumerable<Gauge> FindGauges(DependencyObject d)
+    {
+        int n = VisualTreeHelper.GetChildrenCount(d);
+        for (int i = 0; i < n; i++)
+        {
+            var c = VisualTreeHelper.GetChild(d, i);
+            if (c is Gauge g) yield return g;
+            else foreach (var x in FindGauges(c)) yield return x;
+        }
+    }
+}
+```
+
+## 3. Canli metrikler (ViewModel)
+
+`SAYIConsole.App\ViewModels\HomeViewModel.cs`
+
+```csharp
+using System;
+using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using SayiConsole.Server.Data;
+using SayiConsole.Server.Security;
+using SayiConsole.Server.Services;
+
+namespace SayiConsole.App.ViewModels;
+
+/// <summary>Home page: greeting + live clock + Performance Monitor gauges + Dashboard gauges.</summary>
+public partial class HomeViewModel : ObservableObject, IDisposable
+{
+    private static readonly CultureInfo En = new("en-US");
+    private readonly RdpDataManager _dm;
+    private readonly Func<int> _activeRdp;
+    private readonly SystemMetrics _metrics = new();
+    private readonly DispatcherTimer _timer;       // 1s: clock + server counts (cheap)
+    private readonly DispatcherTimer _metricsTimer; // 200ms: CPU/RAM/Net/Disk -> gauges move live, not once per second
+
+    [ObservableProperty] private string _clock = "";
+    [ObservableProperty] private string _dateText = "";
+    [ObservableProperty] private string _roleText = "Loading…";
+
+    // Performance Monitor
+    [ObservableProperty] private double _cpu;
+    [ObservableProperty] private double _ram;
+    [ObservableProperty] private double _disk;
+    [ObservableProperty] private double _netUp;
+    [ObservableProperty] private double _netDown;
+
+    // Application Monitor (dashboard)
+    [ObservableProperty] private int _totalServers;
+    [ObservableProperty] private int _vCenterServerCount;
+    [ObservableProperty] private int _physicalServerCount;
+    [ObservableProperty] private int _activeRdpCount;
+    [ObservableProperty] private int _windowsServerCount;
+    [ObservableProperty] private int _linuxServerCount;
+
+    public string UserName { get; } = Environment.UserName;
+    public string Greeting { get; }
+
+    /// <summary>So the gauges greet on SAYI Console startup.</summary>
+    public event Action? GreetRequested;
+    public void Greet() => GreetRequested?.Invoke();
+
+    public HomeViewModel(RdpDataManager dm, Func<int> activeRdp)
+    {
+        _dm = dm;
+        _activeRdp = activeRdp;
+        Greeting = BuildGreeting();
+
+        _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _timer.Tick += (_, _) => OnTimerTick();
+        OnTimerTick();
+        _timer.Start();
+
+        // Fast, separate metrics loop so the hardware gauges glide continuously instead of jumping once per second.
+        _metricsTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        _metricsTimer.Tick += (_, _) => SampleMetricsAsync();
+        _metricsTimer.Start();
+
+        _ = LoadRoleAsync();
+    }
+
+    private bool _sampling;
+
+    private void OnTimerTick()
+    {
+        UpdateClock();
+        // Cheap counts on the UI thread
+        VCenterServerCount = _dm.Data.Servers.Count(s => string.Equals(s.Source, "vcenter", StringComparison.OrdinalIgnoreCase));
+        PhysicalServerCount = PhysicalDataManager.Instance.Servers.Count;
+        // Total = vCenter/manual servers (_dm.Data.Servers) + physical servers; all are servers.
+        TotalServers = _dm.Data.Servers.Count + PhysicalServerCount;
+        LinuxServerCount = _dm.Data.Servers.Count(s => s.IsLinux);
+        WindowsServerCount = _dm.Data.Servers.Count - LinuxServerCount;
+        ActiveRdpCount = _activeRdp();
+    }
+
+    private async void SampleMetricsAsync()
+    {
+        if (_sampling) return;
+        _sampling = true;
+        try
+        {
+            var (cpu, ram, disk, up, down) = await Task.Run(() =>
+            {
+                var (u, d) = _metrics.Net();
+                return (_metrics.Cpu(), _metrics.Ram(), _metrics.DiskMBps(), u, d);
+            });
+            Cpu = cpu; Ram = ram; Disk = disk; NetUp = up; NetDown = down;
+        }
+        catch { /* ignore metric error */ }
+        finally { _sampling = false; }
+    }
+
+    /// <summary>When Home is not visible (another page/RDP) stop the timers — so it does not run gauge animation/metric sampling needlessly.</summary>
+    public void Pause() { _timer.Stop(); _metricsTimer.Stop(); }
+
+    public void Resume()
+    {
+        if (_timer.IsEnabled) return;
+        OnTimerTick();
+        _timer.Start();
+        _metricsTimer.Start();
+    }
+
+    private async Task LoadRoleAsync()
+    {
+        var display = await Task.Run(() => { RbacManager.Instance.CheckAccess(); return RbacManager.Instance.GetRoleDisplay(); });
+        RoleText = display;
+    }
+
+    private static string BuildGreeting()
+    {
+        int h = DateTime.Now.Hour;
+        if (h < 6) return "Good night";
+        if (h < 12) return "Good morning";
+        if (h < 18) return "Good afternoon";
+        return "Good evening";
+    }
+
+    private void UpdateClock()
+    {
+        var now = DateTime.Now;
+        Clock = now.ToString("HH:mm:ss", En);
+        DateText = now.ToString("dd MMMM yyyy, dddd", En);
+    }
+
+    public void Dispose()
+    {
+        _timer.Stop();
+        _metricsTimer.Stop();
+        _metrics.Dispose();
+    }
+}
+```
+
+## 4. Gauge kontrolu
+
+`SAYIConsole.App\Controls\Gauge.cs`
+
+```csharp
+using System.Globalization;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Threading;
+
+namespace SayiConsole.App.Controls;
+
+/// <summary>
+/// The exact equivalent of the old Python GaugeWidget: card+accent border, 27 ticks, triangular needle+hub,
+/// glow, monospace value, icon+label. Greeting animation (up-down-to-value) + live smooth transition.
+/// </summary>
+public sealed class Gauge : FrameworkElement
+{
+    public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(
+        nameof(Value), typeof(double), typeof(Gauge), new PropertyMetadata(0.0, OnValueChanged));
+    public static readonly DependencyProperty MaximumProperty = DependencyProperty.Register(
+        nameof(Maximum), typeof(double), typeof(Gauge), new FrameworkPropertyMetadata(100.0, FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty CaptionProperty = DependencyProperty.Register(
+        nameof(Caption), typeof(string), typeof(Gauge), new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty IconProperty = DependencyProperty.Register(
+        nameof(Icon), typeof(string), typeof(Gauge), new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty SuffixProperty = DependencyProperty.Register(
+        nameof(Suffix), typeof(string), typeof(Gauge), new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty AccentProperty = DependencyProperty.Register(
+        nameof(Accent), typeof(Color), typeof(Gauge), new FrameworkPropertyMetadata(Color.FromRgb(0x10, 0xb9, 0x81), FrameworkPropertyMetadataOptions.AffectsRender));
+
+    /// <summary>
+    /// Let the dial size itself to what it is actually measuring. A throughput gauge has no meaningful fixed
+    /// full scale: pick 100 Mb/s and a 105 Mb/s burst pins the needle; pick 1 Gb/s and normal traffic sits
+    /// invisibly against the stop. With this on, full scale follows the recent peak (rounded up to 1/2/2.5/5/10
+    /// × 10^n) and re-tightens once the burst is over, so the needle always has somewhere to go.
+    /// </summary>
+    public static readonly DependencyProperty AutoRangeProperty = DependencyProperty.Register(
+        nameof(AutoRange), typeof(bool), typeof(Gauge), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+    /// <summary>Smallest full scale auto-ranging may choose — keeps an idle dial from magnifying noise.</summary>
+    public static readonly DependencyProperty MinimumRangeProperty = DependencyProperty.Register(
+        nameof(MinimumRange), typeof(double), typeof(Gauge), new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
+    /// <summary>Unit shown instead of <see cref="Suffix"/> once the value reaches <see cref="ScaleFactor"/> (e.g. " Gb/s").</summary>
+    public static readonly DependencyProperty ScaleSuffixProperty = DependencyProperty.Register(
+        nameof(ScaleSuffix), typeof(string), typeof(Gauge), new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty ScaleFactorProperty = DependencyProperty.Register(
+        nameof(ScaleFactor), typeof(double), typeof(Gauge), new FrameworkPropertyMetadata(1000.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public double Value { get => (double)GetValue(ValueProperty); set => SetValue(ValueProperty, value); }
+    public double Maximum { get => (double)GetValue(MaximumProperty); set => SetValue(MaximumProperty, value); }
+    public string Caption { get => (string)GetValue(CaptionProperty); set => SetValue(CaptionProperty, value); }
+    public string Icon { get => (string)GetValue(IconProperty); set => SetValue(IconProperty, value); }
+    public string Suffix { get => (string)GetValue(SuffixProperty); set => SetValue(SuffixProperty, value); }
+    public Color Accent { get => (Color)GetValue(AccentProperty); set => SetValue(AccentProperty, value); }
+    public bool AutoRange { get => (bool)GetValue(AutoRangeProperty); set => SetValue(AutoRangeProperty, value); }
+    public double MinimumRange { get => (double)GetValue(MinimumRangeProperty); set => SetValue(MinimumRangeProperty, value); }
+    public string ScaleSuffix { get => (string)GetValue(ScaleSuffixProperty); set => SetValue(ScaleSuffixProperty, value); }
+    public double ScaleFactor { get => (double)GetValue(ScaleFactorProperty); set => SetValue(ScaleFactorProperty, value); }
+
+    private const double StartAngle = 135.0, Sweep = 270.0;
+
+    // Colors (SessionGuard palette)
+    private static readonly Brush Bg1 = Freeze(new SolidColorBrush(Color.FromRgb(0x16, 0x1c, 0x2e)));
+    private static readonly Brush Bg2 = Freeze(new SolidColorBrush(Color.FromRgb(0x1d, 0x25, 0x38)));
+    private static readonly Brush Bg3 = Freeze(new SolidColorBrush(Color.FromRgb(0x25, 0x2e, 0x44)));
+    private static readonly Brush TextPrimary = Freeze(new SolidColorBrush(Color.FromRgb(0xe6, 0xed, 0xf3)));
+    private static readonly Brush TextMuted = Freeze(new SolidColorBrush(Color.FromRgb(0x8b, 0x97, 0xa8)));
+    private static readonly Typeface Mono = new(new FontFamily("Cascadia Mono, Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+    private static readonly Typeface MonoReg = new(new FontFamily("Cascadia Mono, Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+    private static readonly NumberFormatInfo DotGroup = new() { NumberGroupSeparator = ".", NumberGroupSizes = new[] { 3 } };
+
+    // Static (independent of accent/size) tick pens — created once
+    private static readonly Pen TickInactiveMajor = FreezePen(new Pen(Bg3, 2.5) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round });
+    private static readonly Pen TickInactiveMinor = FreezePen(new Pen(Bg3, 1.0) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round });
+
+    // Resources cached by accent + size (instead of allocating 27+ pens/brushes every frame)
+    private Color _resAccent;
+    private double _resR = -1;
+    private Brush _accentBrush = null!, _shadowBrush = null!;
+    private Pen _borderPen = null!, _trackPen = null!, _glowPen = null!, _arcPen = null!,
+                _tickActiveMajor = null!, _tickActiveMinor = null!, _hubPen = null!;
+
+    // Reduce per-frame allocation: cache the fixed track geometry + caption text (reduces stutter)
+    private Geometry? _trackGeo;
+    private double _trackW = -1, _trackH = -1;
+    private FormattedText? _captionFt;
+    private string? _captionStr;
+    private double _captionW = -1, _captionDpi = -1;
+
+    // Animation state
+    private enum Phase { Idle, GreetUp, GreetDown, Animate, Smooth }
+    private Phase _phase = Phase.Idle;
+    private double _currentAngle = StartAngle;
+    private double _displayValue;
+    /// <summary>Target for the NEEDLE (clamped to Maximum — the dial cannot go past full scale).</summary>
+    private double _target;
+    /// <summary>Target for the printed NUMBER (never clamped, so a value above Maximum still reads truthfully).</summary>
+    private double _rawTarget;
+    private double _smoothFromAngle = StartAngle;
+    private double _smoothFromValue;
+    private double _elapsed;
+    private bool _greeted;
+    private bool _rendering;
+    private TimeSpan _lastRender;
+
+    public Gauge()
+    {
+        Loaded += (_, _) => { if (!_greeted) { _greeted = true; SetTargets(Value); StartGreeting(); } };
+        Unloaded += (_, _) => StopAnim();
+    }
+
+    // Animation: CompositionTarget.Rendering instead of DispatcherTimer (vsync-aligned, less jitter -> smooth)
+    private void StartAnim()
+    {
+        if (_rendering) return;
+        _rendering = true;
+        _lastRender = TimeSpan.Zero;
+        CompositionTarget.Rendering += OnRendering;
+    }
+
+    private void StopAnim()
+    {
+        if (!_rendering) return;
+        _rendering = false;
+        CompositionTarget.Rendering -= OnRendering;
+    }
+
+    private static Brush Freeze(Brush b) { b.Freeze(); return b; }
+    private static Pen FreezePen(Pen p) { p.Freeze(); return p; }
+
+    /// <summary>Recreates the pens/brushes when the accent or size changes; otherwise uses the cache.</summary>
+    private void EnsureResources(double r)
+    {
+        if (_resR > 0 && _resAccent == Accent && Math.Abs(_resR - r) < 0.5) return;
+        _resAccent = Accent; _resR = r;
+        var a = Accent;
+        _accentBrush = Freeze(new SolidColorBrush(a));
+        var bc = a; bc.A = 140; _borderPen = FreezePen(new Pen(new SolidColorBrush(bc), 1.5));
+        var sc = a; sc.A = 77; _shadowBrush = Freeze(new SolidColorBrush(sc));
+        double arcW = r * 0.12;
+        _trackPen = FreezePen(new Pen(Bg2, arcW) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round });
+        var gc = a; gc.A = 38; _glowPen = FreezePen(new Pen(new SolidColorBrush(gc), arcW + 10) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round });
+        _arcPen = FreezePen(new Pen(_accentBrush, arcW) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round });
+        _tickActiveMajor = FreezePen(new Pen(_accentBrush, 2.5) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round });
+        _tickActiveMinor = FreezePen(new Pen(_accentBrush, 1.0) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round });
+        _hubPen = FreezePen(new Pen(_accentBrush, 2));
+    }
+
+    private static void OnValueChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var g = (Gauge)d;
+        if (!g._greeted) return; // the greeting starts in Loaded
+        g.LiveUpdate((double)e.NewValue);
+    }
+
+    // Auto-range state: a decaying peak drives the chosen full scale.
+    private double _peak;
+    private DateTime _peakAt = DateTime.UtcNow;
+    private double _autoMax;
+
+    /// <summary>Full scale in effect — the auto-ranged one when enabled, otherwise the declared Maximum.</summary>
+    private double EffectiveMax => AutoRange ? Math.Max(_autoMax, 1) : Math.Max(Maximum, 1);
+
+    /// <summary>
+    /// How much of the dial a steady value should occupy. Full scale is the value plus this much headroom, so a
+    /// settled needle rests around 45-60% — clear of the end stop, and different dials land at visibly different
+    /// angles instead of all looking full.
+    /// </summary>
+    private const double Headroom = 1.6;
+
+    /// <summary>
+    /// Rounds up to the next readable scale. The steps are deliberately close together (at most ×1.5 apart):
+    /// with only 1/2/5/10 available, one dial would settle at 79% while its neighbour sat at 41%.
+    /// </summary>
+    private static readonly double[] NiceSteps = { 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10 };
+
+    private static double NiceCeiling(double v)
+    {
+        if (v <= 0) return 1;
+        double p = Math.Pow(10, Math.Floor(Math.Log10(v)));
+        double m = v / p;
+        foreach (double s in NiceSteps)
+            if (m <= s + 1e-9) return s * p;
+        return 10 * p;
+    }
+
+    private void UpdateAutoRange(double value)
+    {
+        if (!AutoRange) return;
+        var now = DateTime.UtcNow;
+        if (value >= _peak) { _peak = value; _peakAt = now; }
+        else if (now - _peakAt > TimeSpan.FromSeconds(10))
+        {
+            // The burst is over: let the remembered peak fall back towards what is happening now, so the dial
+            // re-tightens instead of staying stretched by one spike for the rest of the session.
+            _peak = Math.Max(value, _peak * 0.6);
+            _peakAt = now;
+        }
+        // Grows the instant a sample needs more room; shrinks only on those 10-second decay steps, so the scale
+        // cannot flicker between two values while traffic hovers around a step boundary.
+        _autoMax = NiceCeiling(Math.Max(_peak * Headroom, Math.Max(MinimumRange, 0.001)));
+    }
+
+    private void LiveUpdate(double value)
+    {
+        UpdateAutoRange(value);
+        double t = Math.Clamp(value, 0, EffectiveMax);
+        if (_phase is Phase.GreetUp or Phase.GreetDown) { _target = t; _rawTarget = value; return; }
+        _smoothFromAngle = _currentAngle;
+        _smoothFromValue = _displayValue;
+        _target = t;
+        _rawTarget = value;
+        _phase = Phase.Smooth;
+        _elapsed = 0;
+        StartAnim();
+    }
+
+    /// <summary>Triggers the greeting animation externally (SAYI Console startup greeting).</summary>
+    public void Greet()
+    {
+        _greeted = true;
+        SetTargets(Value);
+        StartGreeting();
+    }
+
+    /// <summary>Needle target is clamped to the dial; the printed number keeps the real value.</summary>
+    private void SetTargets(double value)
+    {
+        UpdateAutoRange(value);
+        _rawTarget = value;
+        _target = Math.Clamp(value, 0, EffectiveMax);
+    }
+
+    private void StartGreeting()
+    {
+        _phase = Phase.GreetUp;
+        _elapsed = 0;
+        _currentAngle = StartAngle;
+        _displayValue = 0;
+        StartAnim();
+    }
+
+    private static double EaseOutExpo(double t) => t >= 1.0 ? 1.0 : 1.0 - Math.Pow(2.0, -10.0 * t);
+    private static double EaseInOutQuad(double t) => t < 0.5 ? 2.0 * t * t : 1.0 - Math.Pow(-2.0 * t + 2.0, 2) / 2.0;
+
+    private void OnRendering(object? sender, EventArgs e)
+    {
+        // Actual elapsed time (vsync frame interval) — time-based instead of a fixed step -> smooth
+        var now = (e as RenderingEventArgs)?.RenderingTime ?? TimeSpan.Zero;
+        double dt = (now - _lastRender).TotalMilliseconds;
+        _lastRender = now;
+        if (dt <= 0 || dt > 200) dt = 16; // reasonable default for the first frame / after a hitch
+        _elapsed += dt;
+        double max = EffectiveMax;
+        switch (_phase)
+        {
+            case Phase.GreetUp:
+            {
+                double p = Math.Min(_elapsed / 600.0, 1.0);
+                double k = EaseInOutQuad(p);
+                _currentAngle = StartAngle + k * Sweep;
+                _displayValue = k * max;
+                if (p >= 1.0) { _phase = Phase.GreetDown; _elapsed = 0; }
+                break;
+            }
+            case Phase.GreetDown:
+            {
+                double p = Math.Min(_elapsed / 400.0, 1.0);
+                double k = EaseInOutQuad(p);
+                _currentAngle = StartAngle + (1.0 - k) * Sweep;
+                _displayValue = (1.0 - k) * max;
+                if (p >= 1.0) { _phase = Phase.Animate; _elapsed = 0; }
+                break;
+            }
+            case Phase.Animate:
+            {
+                double p = Math.Min(_elapsed / 1800.0, 1.0);
+                double k = EaseOutExpo(p);
+                double tp = _target / max;
+                _currentAngle = StartAngle + k * tp * Sweep;
+                _displayValue = k * _rawTarget;   // text shows the true value even when the needle is at full scale
+                if (p >= 1.0) { StopAnim(); _phase = Phase.Idle; }
+                break;
+            }
+            case Phase.Smooth:
+            {
+                // Short glide (~300ms) so the needle keeps chasing the fast metric samples (~200ms) without a
+                // visible stop-and-go pause between them -> continuous, live motion.
+                double p = Math.Min(_elapsed / 300.0, 1.0);
+                double k = EaseOutExpo(p);
+                double targetAngle = StartAngle + (_target / max) * Sweep;
+                _currentAngle = _smoothFromAngle + k * (targetAngle - _smoothFromAngle);
+                _displayValue = _smoothFromValue + k * (_rawTarget - _smoothFromValue);
+                if (p >= 1.0) { StopAnim(); _phase = Phase.Idle; }
+                break;
+            }
+        }
+        InvalidateVisual();
+    }
+
+    private static Point Polar(double cx, double cy, double deg, double r)
+    {
+        double a = deg * Math.PI / 180.0;
+        return new Point(cx + r * Math.Cos(a), cy + r * Math.Sin(a));
+    }
+
+    private static Geometry Arc(double cx, double cy, double r, double a0, double a1)
+    {
+        var g = new StreamGeometry();
+        using (var c = g.Open())
+        {
+            c.BeginFigure(Polar(cx, cy, a0, r), false, false);
+            c.ArcTo(Polar(cx, cy, a1, r), new Size(r, r), 0, (a1 - a0) > 180, SweepDirection.Clockwise, true, false);
+        }
+        g.Freeze();
+        return g;
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        double w = ActualWidth, h = ActualHeight;
+        if (w <= 8 || h <= 8) return;
+        double cx = w / 2.0, cy = h / 2.0 - 6;
+        double r = Math.Min(w, h) * 0.36;
+        EnsureResources(r);
+
+        // Card + accent border
+        dc.DrawRoundedRectangle(Bg1, null, new Rect(0, 0, w, h), 16, 16);
+        dc.DrawRoundedRectangle(null, _borderPen, new Rect(0.5, 0.5, w - 1, h - 1), 16, 16);
+
+        // Track (cached unless the size changes — doesn't allocate a StreamGeometry every frame)
+        if (_trackGeo is null || _trackW != w || _trackH != h)
+        {
+            _trackGeo = Arc(cx, cy, r, StartAngle, StartAngle + Sweep);
+            _trackW = w; _trackH = h;
+        }
+        dc.DrawGeometry(null, _trackPen, _trackGeo);
+
+        double pct = Math.Clamp((_currentAngle - StartAngle) / Sweep, 0, 1);
+        if (pct > 0.005)
+        {
+            // Glow + filled arc use the SAME geometry (a single allocation per frame)
+            var valArc = Arc(cx, cy, r, StartAngle, StartAngle + pct * Sweep);
+            dc.DrawGeometry(null, _glowPen, valArc);
+            dc.DrawGeometry(null, _arcPen, valArc);
+        }
+
+        // Tick lines (27) — cached pens
+        const int n = 27;
+        for (int i = 0; i < n; i++)
+        {
+            double tp = i / (double)(n - 1);
+            double ang = StartAngle + tp * Sweep;
+            bool major = (i % (n / 4) == 0) || i == 0 || i == n - 1;
+            Point o = Polar(cx, cy, ang, major ? r + 4 : r + 2);
+            Point inn = Polar(cx, cy, ang, major ? r - 10 : r - 5);
+            bool active = tp <= pct + 0.001;
+            Pen pen = active ? (major ? _tickActiveMajor : _tickActiveMinor)
+                             : (major ? TickInactiveMajor : TickInactiveMinor);
+            dc.DrawLine(pen, o, inn);
+        }
+
+        // Triangular needle + hub
+        Point tip = Polar(cx, cy, _currentAngle, r - 8);
+        Point b1 = Polar(cx, cy, _currentAngle + 90, 4);
+        Point b2 = Polar(cx, cy, _currentAngle - 90, 4);
+        var needle = new StreamGeometry();
+        using (var c = needle.Open()) { c.BeginFigure(tip, true, true); c.LineTo(b1, true, false); c.LineTo(b2, true, false); }
+        needle.Freeze();
+        var shadow = needle.Clone(); shadow.Transform = new TranslateTransform(1, 1);
+        dc.DrawGeometry(_shadowBrush, null, shadow);
+        dc.DrawGeometry(_accentBrush, null, needle);
+        dc.DrawEllipse(Bg1, null, new Point(cx, cy), 6, 6);
+        dc.DrawEllipse(null, _hubPen, new Point(cx, cy), 6, 6);
+        dc.DrawEllipse(_accentBrush, null, new Point(cx, cy), 2.5, 2.5);
+
+        // Value text (monospace)
+        double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        var ft = new FormattedText(FormatValue(_displayValue), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Mono, 16, TextPrimary, dpi)
+        { TextAlignment = TextAlignment.Center, MaxTextWidth = w };
+        dc.DrawText(ft, new Point(0, cy + r * 0.28));
+
+        // Label — cached as fixed (unless Caption/size changes)
+        if (_captionFt is null || _captionStr != Caption || _captionW != w || _captionDpi != dpi)
+        {
+            _captionStr = Caption; _captionW = w; _captionDpi = dpi;
+            _captionFt = new FormattedText(Caption ?? "", CultureInfo.CurrentCulture, FlowDirection.LeftToRight, MonoReg, 11, TextMuted, dpi)
+            { TextAlignment = TextAlignment.Center, MaxTextWidth = w };
+        }
+        dc.DrawText(_captionFt, new Point(0, h - 24));
+    }
+
+    private string FormatValue(double v)
+    {
+        // Past the scale factor the number is easier to read in the larger unit: 1450 Mb/s -> 1.45 Gb/s.
+        if (!string.IsNullOrEmpty(ScaleSuffix) && ScaleFactor > 0 && v >= ScaleFactor)
+        {
+            double scaled = v / ScaleFactor;
+            return scaled.ToString(scaled < 10 ? "0.00" : "0.0", CultureInfo.InvariantCulture) + ScaleSuffix;
+        }
+        // A rate below 10 loses all its detail as an integer ("9 MB/s" could be anything from 8.5 to 9.4).
+        if (v < 10 && !string.IsNullOrEmpty(Suffix))
+            return v.ToString("0.0", CultureInfo.InvariantCulture) + Suffix;
+        string s = ((long)Math.Round(v)).ToString("#,0", DotGroup);
+        return s + Suffix;
+    }
+}
+```
+````

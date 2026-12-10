@@ -1,0 +1,256 @@
+<UserControl x:Class="BilgisayarSaglikKontrol.Wpf.Views.NetworkView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:BilgisayarSaglikKontrol.Wpf.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <Grid Margin="24,16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Grid>
+                <controls:PageHeaderControl Title="İnternet Bağlantısı"
+                                            Subtitle="İnternet bağlantınızı, ağ ayarlarınızı ve bağlantı durumunu kontrol edin." />
+                <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top">
+                    <Button Width="130"
+                            Command="{Binding RefreshCommand}"
+                            Content="Yenile"
+                            Style="{StaticResource SecondaryButtonStyle}" />
+                    <TextBlock Margin="0,7,0,0"
+                               HorizontalAlignment="Right"
+                               Style="{StaticResource CaptionStyle}"
+                               Text="{Binding StatusMessage}" />
+                </StackPanel>
+            </Grid>
+
+            <UniformGrid Grid.Row="1" Margin="0,14,0,0" Columns="4">
+                <controls:MetricCard Margin="0,0,7,0"
+                                     AccentBrush="{Binding ConnectionAccentBrush}"
+                                     FooterText="{Binding NetworkName}"
+                                     IconSize="72"
+                                     IconGlyph="&#xE774;"
+                                     IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Network/network-summary.png"
+                                     Title="Bağlantı Durumu"
+                                     Value="{Binding ConnectionStatus}" />
+                <controls:MetricCard Margin="7,0"
+                                     AccentBrush="{DynamicResource AccentBrush}"
+                                     FooterText="{Binding NetworkName}"
+                                     IconSize="72"
+                                     IconGlyph="&#xE701;"
+                                     IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Network/connection-type.png"
+                                     Title="Bağlantı Türü"
+                                     Value="{Binding ConnectionType}" />
+                <controls:MetricCard Margin="7,0"
+                                     AccentBrush="{DynamicResource AccentBrush}"
+                                     IconSize="72"
+                                     IconGlyph="&#xE774;"
+                                     IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Network/public-ip-address.png"
+                                     Title="Kamu IP Adresi"
+                                     Value="{Binding PublicIpAddress}" />
+                <controls:MetricCard Margin="7,0,0,0"
+                                     AccentBrush="{Binding QualityAccentBrush}"
+                                     FooterText="{Binding Latency}"
+                                     IconSize="72"
+                                     IconGlyph="&#xE9D9;"
+                                     IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Network/connection-quality.png"
+                                     Title="Bağlantı Kalitesi"
+                                     Value="{Binding ConnectionQuality}" />
+            </UniformGrid>
+
+            <UniformGrid Grid.Row="2" Margin="0,12,0,0" Columns="3">
+                <controls:SectionCard Margin="0,0,7,0"
+                                      VerticalAlignment="Stretch"
+                                      AccentBrush="{DynamicResource AccentBrush}"
+                                      IconScale="2"
+                                      IconMargin="0,0,32,0"
+                                      IconGlyph="&#xE839;"
+                                      IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Network/network-adapter.png"
+                                      Title="Ağ Bağdaştırıcısı">
+                    <controls:SectionCard.Body>
+                        <Grid>
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                          VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding AdapterDetails}"
+                                              Visibility="{Binding AdapterDetails.Count, Converter={StaticResource CollectionVisibilityConverter}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <controls:DetailRowControl Label="{Binding Label}" Value="{Binding Value}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                            <TextBlock Style="{StaticResource EmptyStateTextStyle}"
+                                       Visibility="{Binding AdapterDetails.Count, Converter={StaticResource CollectionVisibilityConverter}, ConverterParameter=Empty}" />
+                        </Grid>
+                    </controls:SectionCard.Body>
+                </controls:SectionCard>
+
+                <controls:SectionCard Margin="3,0,4,0"
+                                      VerticalAlignment="Stretch"
+                                      AccentBrush="{DynamicResource CyanBrush}"
+                                      IconScale="2"
+                                      IconMargin="0,0,32,0"
+                                      IconGlyph="&#xE8CE;"
+                                      IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Network/ipv4-information.png"
+                                      Title="IPv4 Bilgileri">
+                    <controls:SectionCard.Body>
+                        <Grid>
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                          VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding Ipv4Details}"
+                                              Visibility="{Binding Ipv4Details.Count, Converter={StaticResource CollectionVisibilityConverter}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <controls:DetailRowControl Label="{Binding Label}" Value="{Binding Value}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                            <TextBlock Style="{StaticResource EmptyStateTextStyle}"
+                                       Visibility="{Binding Ipv4Details.Count, Converter={StaticResource CollectionVisibilityConverter}, ConverterParameter=Empty}" />
+                        </Grid>
+                    </controls:SectionCard.Body>
+                </controls:SectionCard>
+
+                <controls:SectionCard Margin="7,0,0,0"
+                                      VerticalAlignment="Stretch"
+                                      AccentBrush="{DynamicResource SuccessBrush}"
+                                      IconScale="2"
+                                      IconMargin="0,0,32,0"
+                                      IconGlyph="&#xE895;"
+                                      IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Network/connection-checks.png"
+                                      Title="Bağlantı Kontrolleri">
+                    <controls:SectionCard.Body>
+                        <Grid>
+                            <DataGrid ItemsSource="{Binding ConnectionChecks}"
+                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                      ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                      Style="{StaticResource DarkDataGridStyle}"
+                                      Visibility="{Binding ConnectionChecks.Count, Converter={StaticResource CollectionVisibilityConverter}}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Width="1.5*" Binding="{Binding Name}" Header="Kontrol" />
+                                    <DataGridTemplateColumn Width="*" Header="Sonuç">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <controls:StatusBadgeControl HorizontalAlignment="Left"
+                                                                              AccentBrush="{Binding StatusBrush}"
+                                                                              Text="{Binding Result}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Width="1.7*" Header="Detay">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock VerticalAlignment="Center" Text="{Binding Detail}"
+                                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Detail}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <TextBlock Style="{StaticResource EmptyStateTextStyle}"
+                                       Visibility="{Binding ConnectionChecks.Count, Converter={StaticResource CollectionVisibilityConverter}, ConverterParameter=Empty}" />
+                        </Grid>
+                    </controls:SectionCard.Body>
+                </controls:SectionCard>
+            </UniformGrid>
+
+            <UniformGrid Grid.Row="3" Margin="0,14,0,0" Columns="2">
+                <controls:SectionCard Margin="0,0,7,0" AccentBrush="{DynamicResource CyanBrush}" IconGlyph="&#xE774;" Title="Kurumsal Ağ">
+                    <controls:SectionCard.Body><ItemsControl ItemsSource="{Binding CorporateNetworkDetails}"><ItemsControl.ItemTemplate><DataTemplate><controls:DetailRowControl Label="{Binding Label}" Value="{Binding Value}" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></controls:SectionCard.Body>
+                </controls:SectionCard>
+                <controls:SectionCard Margin="7,0,0,0" AccentBrush="{DynamicResource AccentBrush}" IconGlyph="&#xE8CE;" Title="DHCP Sağlığı">
+                    <controls:SectionCard.Body><ItemsControl ItemsSource="{Binding DhcpDetails}"><ItemsControl.ItemTemplate><DataTemplate><controls:DetailRowControl Label="{Binding Label}" Value="{Binding Value}" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></controls:SectionCard.Body>
+                </controls:SectionCard>
+            </UniformGrid>
+
+            <UniformGrid Grid.Row="4" Margin="0,14,0,0" Columns="2">
+                <controls:SectionCard Margin="0,0,7,0" AccentBrush="{DynamicResource SuccessBrush}" IconGlyph="&#xE895;" Title="Kurumsal Servis Kontrolleri">
+                    <controls:SectionCard.Body><DataGrid ItemsSource="{Binding CorporateChecks}" Style="{StaticResource DarkDataGridStyle}" AutoGenerateColumns="False"><DataGrid.Columns><DataGridTextColumn Width="*" Binding="{Binding Name}" Header="Kontrol" /><DataGridTextColumn Width="*" Binding="{Binding Result}" Header="Sonuç" /><DataGridTextColumn Width="2*" Binding="{Binding Detail}" Header="Detay" /></DataGrid.Columns></DataGrid></controls:SectionCard.Body>
+                </controls:SectionCard>
+                <controls:SectionCard Margin="7,0,0,0" AccentBrush="{DynamicResource WarningBrush}" IconGlyph="&#xE7BA;" Title="Ağ Tanısı">
+                    <controls:SectionCard.Body><Grid><ItemsControl ItemsSource="{Binding NetworkDiagnostics}" Visibility="{Binding HasNetworkDiagnostics, Converter={StaticResource BooleanToVisibilityConverter}}"><ItemsControl.ItemTemplate><DataTemplate><Border Margin="0,0,0,8" Padding="8" BorderBrush="{Binding StatusBrush}" BorderThickness="1" CornerRadius="5"><StackPanel><TextBlock FontWeight="SemiBold" Text="{Binding Title}" /><TextBlock Margin="0,3,0,0" TextWrapping="Wrap" Text="{Binding Description}" /><TextBlock Margin="0,3,0,0" Style="{StaticResource CaptionStyle}" Text="{Binding RecommendedAction}" /></StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl><TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Style="{StaticResource CaptionStyle}" Text="Ağ tanısı için aktif sorun bulunamadı." Visibility="{Binding HasNetworkDiagnostics, Converter={StaticResource BooleanToVisibilityConverter}, ConverterParameter=Inverse}" /></Grid></controls:SectionCard.Body>
+                </controls:SectionCard>
+            </UniformGrid>
+
+              <controls:SectionCard Grid.Row="5"
+                                        Margin="0,20,0,0"
+                                        AccentBrush="{DynamicResource AccentBrush}"
+                                        IconScale="2"
+                                        IconMargin="0,0,32,0"
+                                        IconGlyph="&#xE968;"
+                                      IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Network/connection-diagram.png"
+                                      Title="Bağlantı Diyagramı">
+                    <controls:SectionCard.Body>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock HorizontalAlignment="Center"
+                                           FontFamily="{DynamicResource GlyphFontFamily}"
+                                           FontSize="31"
+                                           Foreground="{DynamicResource AccentBrush}"
+                                           Text="&#xE7F8;" />
+                                <TextBlock Margin="0,8,0,0" Text="Bu Bilgisayar" />
+                            </StackPanel>
+                            <Grid Grid.Column="1" Margin="10,0">
+                                <Rectangle Height="2" VerticalAlignment="Center" Fill="{Binding GatewayStatusBrush}" />
+                                <Ellipse Width="15" Height="15" Fill="{Binding GatewayStatusBrush}" />
+                            </Grid>
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                <TextBlock HorizontalAlignment="Center"
+                                           FontFamily="{DynamicResource GlyphFontFamily}"
+                                           FontSize="31"
+                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                           Text="&#xE839;" />
+                                <TextBlock Margin="0,8,0,0" HorizontalAlignment="Center" Text="Ağ Geçidi" />
+                                <TextBlock HorizontalAlignment="Center"
+                                           Style="{StaticResource CaptionStyle}"
+                                           Text="{Binding GatewayAddress, Converter={StaticResource NullToPlaceholderConverter}}" />
+                            </StackPanel>
+                            <Grid Grid.Column="3" Margin="10,0">
+                                <Rectangle Height="2" VerticalAlignment="Center" Fill="{Binding InternetStatusBrush}" />
+                                <Ellipse Width="15" Height="15" Fill="{Binding InternetStatusBrush}" />
+                            </Grid>
+                            <StackPanel Grid.Column="4" VerticalAlignment="Center">
+                                <TextBlock HorizontalAlignment="Center"
+                                           FontFamily="{DynamicResource GlyphFontFamily}"
+                                           FontSize="31"
+                                           Foreground="{DynamicResource AccentBrush}"
+                                           Text="&#xE774;" />
+                                <TextBlock Margin="0,8,0,0" Text="İnternet" />
+                            </StackPanel>
+                            <Grid Grid.Column="5" Margin="10,0">
+                                <Rectangle Height="2" VerticalAlignment="Center" Fill="{Binding DnsStatusBrush}" />
+                                <Ellipse Width="15" Height="15" Fill="{Binding DnsStatusBrush}" />
+                            </Grid>
+                            <StackPanel Grid.Column="6" VerticalAlignment="Center">
+                                <TextBlock HorizontalAlignment="Center"
+                                           FontFamily="{DynamicResource GlyphFontFamily}"
+                                           FontSize="31"
+                                           Foreground="{DynamicResource CyanBrush}"
+                                           Text="&#xE753;" />
+                                <TextBlock Margin="0,8,0,0" HorizontalAlignment="Center" Text="DNS" />
+                                <TextBlock HorizontalAlignment="Center"
+                                           Style="{StaticResource CaptionStyle}"
+                                           Text="{Binding DnsAddress, Converter={StaticResource NullToPlaceholderConverter}}" />
+                            </StackPanel>
+                        </Grid>
+                    </controls:SectionCard.Body>
+                </controls:SectionCard>
+    </Grid>
+    </ScrollViewer>
+</UserControl>

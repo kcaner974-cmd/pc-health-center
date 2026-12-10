@@ -1,0 +1,140 @@
+<UserControl x:Class="BilgisayarSaglikKontrol.Wpf.Views.MemoryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:BilgisayarSaglikKontrol.Wpf.Controls">
+    <ScrollViewer HorizontalContentAlignment="Stretch"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+    <Grid Margin="24,16"
+          Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType={x:Type ScrollViewer}}, Converter={StaticResource SubtractDoubleConverter}, ConverterParameter=48}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <controls:PageHeaderControl Title="RAM Kullanımı"
+                                    Subtitle="Sistem belleğinin kullanım durumunu ve işlem dağılımını izleyin." />
+
+        <UniformGrid Grid.Row="1" Margin="0,16,0,0" Columns="4">
+            <controls:MetricGaugeControl Margin="0,0,6,0"
+                                         AccentBrush="{DynamicResource RamAccentBrush}"
+                                         IconSize="80"
+                                         IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Memory/memory-usage-gauge.png"
+                                         Maximum="100"
+                                         Minimum="0"
+                                         StatusAccentBrush="{Binding UsageAccentBrush}"
+                                         StatusText="{Binding UsageStatus}"
+                                         Title="Bellek Kullanımı"
+                                         Unit="%"
+                                         Value="{Binding UsagePercentage}" />
+            <controls:MetricCard Margin="6,0"
+                                 AccentBrush="{DynamicResource AccentBrush}"
+                                 IconSize="104"
+                                 IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Memory/total-memory.png"
+                                 Title="Toplam Bellek"
+                                 Value="{Binding TotalMemory}" />
+            <controls:MetricCard Margin="6,0"
+                                 AccentBrush="{Binding UsageAccentBrush}"
+                                 IconSize="104"
+                                 IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Memory/used-memory.png"
+                                 ProgressValue="{Binding UsagePercentage}"
+                                 Title="Kullanılan Bellek"
+                                 Value="{Binding UsedMemory}" />
+            <controls:MetricCard Margin="6,0,0,0"
+                                 AccentBrush="{DynamicResource SuccessBrush}"
+                                 IconSize="104"
+                                 IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Memory/available-memory.png"
+                                 Title="Kullanılabilir Bellek"
+                                 Value="{Binding AvailableMemory}" />
+        </UniformGrid>
+
+        <Grid Grid.Row="2" Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <controls:SectionCard Grid.Column="0"
+                                  Margin="0,0,8,0"
+                                  VerticalAlignment="Stretch"
+                                  AccentBrush="{DynamicResource SuccessBrush}"
+                                  IconSize="96"
+                                  IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Memory/memory-hardware.png"
+                                  Title="RAM Donanım Bilgileri">
+                <controls:SectionCard.Body>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <DataGrid Grid.Row="0"
+                                  ItemsSource="{Binding MemorySlots}"
+                                  Style="{StaticResource DarkDataGridStyle}"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                  ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding MemorySlots.Count, Converter={StaticResource CollectionVisibilityConverter}}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Width="0.75*" Binding="{Binding Slot}" Header="Yuva" />
+                                <DataGridTextColumn Width="*" Binding="{Binding Capacity}" Header="Kapasite" />
+                                <DataGridTextColumn Width="0.8*" Binding="{Binding Type}" Header="Tip" />
+                                <DataGridTextColumn Width="0.9*" Binding="{Binding ConfiguredSpeed}" Header="Hız" />
+                                <DataGridTextColumn Width="1.25*" Binding="{Binding Manufacturer}" Header="Üretici" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Grid.Row="0"
+                                   Style="{StaticResource EmptyStateTextStyle}"
+                                   Visibility="{Binding MemorySlots.Count, Converter={StaticResource CollectionVisibilityConverter}, ConverterParameter=Empty}" />
+
+                        <UniformGrid Grid.Row="1" Margin="0,14,0,0" Columns="4">
+                            <StackPanel Margin="0,0,8,0">
+                                <TextBlock Style="{StaticResource MetricLabelStyle}" Text="Toplam Yuva" TextTrimming="CharacterEllipsis" />
+                                <TextBlock FontWeight="SemiBold" Text="{Binding TotalSlotCountSummary}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,0">
+                                <TextBlock Style="{StaticResource MetricLabelStyle}" Text="Kullanılan Yuva" TextTrimming="CharacterEllipsis" />
+                                <TextBlock FontWeight="SemiBold" Text="{Binding UsedSlotCountSummary}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,0">
+                                <TextBlock Style="{StaticResource MetricLabelStyle}" Text="Bellek Tipi" TextTrimming="CharacterEllipsis" />
+                                <TextBlock FontWeight="SemiBold" Text="{Binding MemoryTypeSummary}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource MetricLabelStyle}" Text="Toplam Kapasite" TextTrimming="CharacterEllipsis" />
+                                <TextBlock FontWeight="SemiBold" Text="{Binding TotalCapacitySummary}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </UniformGrid>
+                    </Grid>
+                </controls:SectionCard.Body>
+            </controls:SectionCard>
+
+            <controls:SectionCard Grid.Column="1"
+                                  Margin="8,0,0,0"
+                                  VerticalAlignment="Stretch"
+                                  AccentBrush="{DynamicResource WarningBrush}"
+                                  IconSize="96"
+                                  IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Memory/memory-top-processes.png"
+                                  Title="En Çok Bellek Kullanan İşlemler">
+                <controls:SectionCard.Body>
+                    <Grid>
+                        <DataGrid ItemsSource="{Binding TopProcesses}"
+                                  Style="{StaticResource DarkDataGridStyle}"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                  ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding TopProcesses.Count, Converter={StaticResource CollectionVisibilityConverter}}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Width="1.5*" Binding="{Binding ProcessName}" Header="İşlem" />
+                                <DataGridTextColumn Width="*" Binding="{Binding Memory}" Header="Bellek" />
+                                <DataGridTextColumn Width="*" Binding="{Binding Usage}" Header="Kullanım" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Style="{StaticResource EmptyStateTextStyle}"
+                                   Visibility="{Binding TopProcesses.Count, Converter={StaticResource CollectionVisibilityConverter}, ConverterParameter=Empty}" />
+                    </Grid>
+                </controls:SectionCard.Body>
+            </controls:SectionCard>
+        </Grid>
+    </Grid>
+    </ScrollViewer>
+</UserControl>

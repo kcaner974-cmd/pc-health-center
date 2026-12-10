@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>BilgisayarSaglikKontrol.Admin.Wpf</AssemblyName>
+    <RootNamespace>BilgisayarSaglikKontrol.Admin.Wpf</RootNamespace>
+    <Product>PC Health Admin Center</Product>
+    <Description>PC Health Agent cihazlarını merkezi olarak izleyen yönetici uygulaması.</Description>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BilgisayarSaglikKontrol.Contracts\BilgisayarSaglikKontrol.Contracts.csproj" />
+    <ProjectReference Include="..\BilgisayarSaglikKontrol.Wpf\BilgisayarSaglikKontrol.Wpf.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

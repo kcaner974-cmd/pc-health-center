@@ -1,0 +1,15 @@
+<UserControl x:Class="BilgisayarSaglikKontrol.Wpf.Controls.LoadingIndicatorControl"
+             x:Name="Root"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Orientation="Horizontal">
+        <ProgressBar Width="72"
+                     Margin="0,0,12,0"
+                     IsIndeterminate="True"
+                     Style="{StaticResource DarkProgressBarStyle}" />
+        <TextBlock VerticalAlignment="Center"
+                   FontSize="12"
+                   Foreground="{DynamicResource SecondaryTextBrush}"
+                   Text="{Binding Message, ElementName=Root}" />
+    </StackPanel>
+</UserControl>

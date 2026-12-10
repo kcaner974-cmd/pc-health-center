@@ -1,0 +1,179 @@
+<UserControl x:Class="BilgisayarSaglikKontrol.Wpf.Views.SpeedTestView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:BilgisayarSaglikKontrol.Wpf.Controls">
+    <ScrollViewer HorizontalContentAlignment="Stretch"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+        <Grid Margin="32"
+              Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType={x:Type ScrollViewer}}, Converter={StaticResource SubtractDoubleConverter}, ConverterParameter=64}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <controls:PageHeaderControl Title="İnternet Hız Testi"
+                                        Subtitle="İnternet bağlantınızın hızını ölçün ve geçmiş test sonuçlarını görüntüleyin." />
+
+            <Grid Grid.Row="1" Margin="0,26,0,32">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.85*" />
+                    <ColumnDefinition Width="1*" />
+                </Grid.ColumnDefinitions>
+
+                <Grid Margin="0,0,8,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <controls:SectionCard AccentBrush="{DynamicResource AccentBrush}"
+                                          IconGlyph="&#xE9D9;"
+                                          IconSize="48"
+                                          IconScale="1.5"
+                                          IconMargin="0,0,44,0"
+                                          IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/SpeedTest/speed-test-overview.png"
+                                          Title="Son Test Sonucu">
+                        <controls:SectionCard.Body>
+                            <StackPanel>
+                                <Border Padding="14"
+                                        Background="{DynamicResource SubtleSurfaceBrush}"
+                                        BorderBrush="{DynamicResource DividerBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="10">
+                                    <UniformGrid Columns="5">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <Image Width="64" Height="64" HorizontalAlignment="Center" Source="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/SpeedTest/ping.png" Stretch="Uniform" />
+                                            <TextBlock Margin="0,9,0,0" HorizontalAlignment="Center" FontWeight="SemiBold" Text="Ping" />
+                                            <TextBlock Margin="0,13,0,0" HorizontalAlignment="Center" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" Text="{Binding PingMs, Converter={StaticResource NullToPlaceholderConverter}}" />
+                                            <TextBlock HorizontalAlignment="Center" Style="{StaticResource CaptionStyle}" Text="ms" Visibility="{Binding PingMs, Converter={StaticResource NullToVisibilityConverter}}" />
+                                        </StackPanel>
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <Image Width="64" Height="64" HorizontalAlignment="Center" Source="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/SpeedTest/jitter.png" Stretch="Uniform" />
+                                            <TextBlock Margin="0,9,0,0" HorizontalAlignment="Center" FontWeight="SemiBold" Text="Jitter" />
+                                            <TextBlock Margin="0,13,0,0" HorizontalAlignment="Center" FontSize="28" FontWeight="SemiBold" Text="{Binding JitterMs, Converter={StaticResource NullToPlaceholderConverter}}" />
+                                            <TextBlock HorizontalAlignment="Center" Style="{StaticResource CaptionStyle}" Text="ms" Visibility="{Binding JitterMs, Converter={StaticResource NullToVisibilityConverter}}" />
+                                        </StackPanel>
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <Image Width="64" Height="64" HorizontalAlignment="Center" Source="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/SpeedTest/download-speed.png" Stretch="Uniform" />
+                                            <TextBlock Margin="0,9,0,0" HorizontalAlignment="Center" FontWeight="SemiBold" Text="İndirme" />
+                                            <TextBlock Margin="0,13,0,0" HorizontalAlignment="Center" FontSize="30" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}" Text="{Binding DownloadMbps, Converter={StaticResource NullToPlaceholderConverter}}" />
+                                            <TextBlock HorizontalAlignment="Center" Style="{StaticResource CaptionStyle}" Text="Mbps" Visibility="{Binding DownloadMbps, Converter={StaticResource NullToVisibilityConverter}}" />
+                                        </StackPanel>
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <Image Width="64" Height="64" HorizontalAlignment="Center" Source="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/SpeedTest/upload-speed.png" Stretch="Uniform" />
+                                            <TextBlock Margin="0,9,0,0" HorizontalAlignment="Center" FontWeight="SemiBold" Text="Yükleme" />
+                                            <TextBlock Margin="0,13,0,0" HorizontalAlignment="Center" FontSize="30" FontWeight="SemiBold" Foreground="{DynamicResource PurpleBrush}" Text="{Binding UploadMbps, Converter={StaticResource NullToPlaceholderConverter}}" />
+                                            <TextBlock HorizontalAlignment="Center" Style="{StaticResource CaptionStyle}" Text="Mbps" Visibility="{Binding UploadMbps, Converter={StaticResource NullToVisibilityConverter}}" />
+                                        </StackPanel>
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <Image Width="64" Height="64" HorizontalAlignment="Center" Source="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/SpeedTest/packet-loss.png" Stretch="Uniform" />
+                                            <TextBlock Margin="0,9,0,0" HorizontalAlignment="Center" FontWeight="SemiBold" Text="Paket Kaybı" />
+                                            <TextBlock Margin="0,13,0,0" HorizontalAlignment="Center" FontSize="28" FontWeight="SemiBold" Text="{Binding PacketLossPercentage, Converter={StaticResource NullToPlaceholderConverter}}" />
+                                            <TextBlock HorizontalAlignment="Center" Style="{StaticResource CaptionStyle}" Text="%" Visibility="{Binding PacketLossPercentage, Converter={StaticResource NullToVisibilityConverter}}" />
+                                        </StackPanel>
+                                    </UniformGrid>
+                                </Border>
+                                <StackPanel Margin="0,22,0,0"
+                                            HorizontalAlignment="Center"
+                                            Orientation="Horizontal">
+                                    <Button Width="180"
+                                            Command="{Binding StartTestCommand}"
+                                            Content="Testi Başlat"
+                                            Style="{StaticResource PrimaryButtonStyle}" />
+                                    <Button Width="130"
+                                            Margin="10,0,0,0"
+                                            Command="{Binding CancelTestCommand}"
+                                            Content="İptal Et"
+                                            Style="{StaticResource DangerButtonStyle}" />
+                                    <Button Margin="10,0,0,0"
+                                            Command="{Binding OpenOfficialDownloadCommand}"
+                                            Content="Resmî Ookla Sayfasını Aç"
+                                            Style="{StaticResource SecondaryButtonStyle}"
+                                            Visibility="{Binding ShowOfficialDownload, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                </StackPanel>
+                                <ProgressBar Width="360"
+                                             Margin="0,12,0,0"
+                                             IsIndeterminate="True"
+                                             Style="{StaticResource DarkProgressBarStyle}"
+                                             Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                <TextBlock Margin="0,10,0,0"
+                                           HorizontalAlignment="Center"
+                                           Style="{StaticResource CaptionStyle}"
+                                           Text="{Binding StatusMessage}" />
+                            </StackPanel>
+                        </controls:SectionCard.Body>
+                    </controls:SectionCard>
+
+                    <controls:SectionCard Grid.Row="1"
+                                          Margin="0,16,0,0"
+                                          AccentBrush="{DynamicResource PurpleBrush}"
+                                          IconGlyph="&#xE9D2;"
+                                          IconSize="48"
+                                          IconScale="1.5"
+                                          IconMargin="0,0,44,0"
+                                          IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/SpeedTest/speed-history-chart.png"
+                                          Title="Hız Testi Geçmiş Grafiği">
+                        <controls:SectionCard.Body>
+                            <controls:SpeedHistoryChartControl MinHeight="245"
+                                                               ItemsSource="{Binding HistoryChart}"
+                                                               PrimaryStroke="{DynamicResource ChartMemoryBrush}"
+                                                               SecondaryStroke="{DynamicResource ChartGpuBrush}" />
+                        </controls:SectionCard.Body>
+                    </controls:SectionCard>
+                </Grid>
+
+                <Grid Grid.Column="1" Margin="8,0,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <controls:SectionCard AccentBrush="{DynamicResource CyanBrush}"
+                                          IconGlyph="&#xE774;"
+                                          IconSize="48"
+                                          IconScale="1.5"
+                                          IconMargin="0,0,44,0"
+                                          IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/SpeedTest/server-information.png"
+                                          Title="Sunucu Bilgisi">
+                        <controls:SectionCard.Body>
+                            <StackPanel>
+                                <controls:DetailRowControl Label="Sağlayıcı" Value="{Binding Provider}" />
+                                <controls:DetailRowControl Label="Sunucu" Value="{Binding Server}" />
+                                <controls:DetailRowControl Label="Sunucu Mesafesi" Value="{Binding ServerDistance}" />
+                                <controls:DetailRowControl Label="Protokol" Value="{Binding Protocol}" />
+                            </StackPanel>
+                        </controls:SectionCard.Body>
+                    </controls:SectionCard>
+
+                    <controls:SectionCard Grid.Row="1"
+                                          Margin="0,16,0,0"
+                                          AccentBrush="{DynamicResource AccentBrush}"
+                                          IconGlyph="&#xE823;"
+                                          IconSize="48"
+                                          IconScale="1.5"
+                                          IconMargin="0,0,44,0"
+                                          IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/SpeedTest/recent-tests.png"
+                                          Title="Son 5 Test Sonucu — Mbps / ms">
+                        <controls:SectionCard.Body>
+                            <Grid MinHeight="315">
+                                <DataGrid ItemsSource="{Binding RecentTests}"
+                                          Style="{StaticResource DarkDataGridStyle}"
+                                          Visibility="{Binding RecentTests.Count, Converter={StaticResource CollectionVisibilityConverter}}">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Width="1.35*" Binding="{Binding Timestamp}" Header="Tarih / Saat" />
+                                        <DataGridTextColumn Width="*" Binding="{Binding Download}" Header="İndirme" />
+                                        <DataGridTextColumn Width="*" Binding="{Binding Upload}" Header="Yükleme" />
+                                        <DataGridTextColumn Width="0.8*" Binding="{Binding Ping}" Header="Ping" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <controls:EmptyStateControl IconGlyph="&#xE9D2;" Title="Henüz hız testi yok"
+                                                            Description="İlk test tamamlandığında son beş sonuç burada gösterilecek."
+                                                            Visibility="{Binding RecentTests.Count, Converter={StaticResource CollectionVisibilityConverter}, ConverterParameter=Empty}" />
+                            </Grid>
+                        </controls:SectionCard.Body>
+                    </controls:SectionCard>
+                </Grid>
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

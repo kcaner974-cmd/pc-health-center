@@ -1,0 +1,77 @@
+<UserControl x:Class="BilgisayarSaglikKontrol.Wpf.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:BilgisayarSaglikKontrol.Wpf.Controls">
+    <UserControl.Resources>
+        <Style x:Key="LanguageChoiceStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+            <Setter Property="MinWidth" Value="220" />
+            <Setter Property="Height" Value="76" />
+            <Setter Property="Margin" Value="0,16,12,0" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Padding" Value="18,10" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsTurkishSelected}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                    <Setter Property="Foreground" Value="White" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="EnglishLanguageChoiceStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+            <Setter Property="MinWidth" Value="220" />
+            <Setter Property="Height" Value="76" />
+            <Setter Property="Margin" Value="0,16,0,0" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Padding" Value="18,10" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsEnglishSelected}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                    <Setter Property="Foreground" Value="White" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer HorizontalContentAlignment="Stretch"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+    <Grid Margin="32"
+          Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType={x:Type ScrollViewer}}, Converter={StaticResource SubtractDoubleConverter}, ConverterParameter=64}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <controls:PageHeaderControl Title="Ayarlar"
+                                    Subtitle="Uygulama görünümü ve çalışma tercihleri" />
+
+        <controls:SectionCard Grid.Row="1"
+                              Margin="0,24,0,0"
+                              AccentBrush="{DynamicResource AccentBrush}"
+                              IconGlyph="&#xE775;"
+                              Title="Dil ve Bölge">
+            <controls:SectionCard.Body>
+                <Grid MaxWidth="760" HorizontalAlignment="Left" Margin="8,4,0,4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <StackPanel>
+                        <TextBlock FontWeight="SemiBold" Text="Görüntüleme dili" />
+                        <TextBlock Margin="0,5,0,0"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Text="Uygulamanın dil ve bölgesel biçim tercihlerini belirleyin."
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal">
+                        <Button Command="{Binding SelectTurkishCommand}" Style="{StaticResource LanguageChoiceStyle}">
+                            <StackPanel><TextBlock FontWeight="SemiBold" Text="Türkçe" /><TextBlock Margin="0,3,0,0" Opacity="0.8" Text="Türkçe (Türkiye)" /></StackPanel>
+                        </Button>
+                        <Button Command="{Binding SelectEnglishCommand}" Style="{StaticResource EnglishLanguageChoiceStyle}">
+                            <StackPanel><TextBlock FontWeight="SemiBold" Text="English" /><TextBlock Margin="0,3,0,0" Opacity="0.8" Text="English (United States)" /></StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </controls:SectionCard.Body>
+        </controls:SectionCard>
+    </Grid>
+    </ScrollViewer>
+</UserControl>

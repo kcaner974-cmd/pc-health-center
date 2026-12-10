@@ -1,0 +1,144 @@
+<UserControl x:Class="BilgisayarSaglikKontrol.Wpf.Controls.DiskCardControl"
+             x:Name="Root"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:BilgisayarSaglikKontrol.Wpf.Controls">
+    <Border MinHeight="225">
+        <Border.Style>
+            <Style BasedOn="{StaticResource CardStyle}" TargetType="{x:Type Border}">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsSelected, ElementName=Root}" Value="True">
+                        <Setter Property="BorderBrush" Value="{Binding AccentBrush, ElementName=Root}" />
+                        <Setter Property="BorderThickness" Value="2" />
+                    </DataTrigger>
+                    <MultiDataTrigger>
+                        <MultiDataTrigger.Conditions>
+                            <Condition Binding="{Binding IsSelected, ElementName=Root}" Value="True" />
+                            <Condition Binding="{Binding DiskName, ElementName=Root}" Value="C:" />
+                        </MultiDataTrigger.Conditions>
+                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                    </MultiDataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Border.Style>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="140" />
+            </Grid.ColumnDefinitions>
+
+            <Grid Margin="0,0,18,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Image Width="46"
+                           Height="44"
+                           VerticalAlignment="Top"
+                           Stretch="Uniform">
+                        <Image.Style>
+                            <Style TargetType="{x:Type Image}">
+                                <Setter Property="Source"
+                                        Value="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Disk/data-drive.png" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSystemDrive, ElementName=Root}" Value="True">
+                                        <Setter Property="Source"
+                                                Value="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Disk/system-drive.png" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Image.Style>
+                    </Image>
+                    <StackPanel Grid.Column="1" Margin="13,0,0,0">
+                        <TextBlock FontSize="16"
+                                   FontWeight="SemiBold"
+                                   Text="{Binding DiskName, ElementName=Root, Converter={StaticResource NullToPlaceholderConverter}}" />
+                        <TextBlock Margin="0,5,0,0"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Text="{Binding VolumeLabel, ElementName=Root, Converter={StaticResource NullToPlaceholderConverter}}"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding VolumeLabel, ElementName=Root}" />
+                        <TextBlock Margin="0,4,0,0"
+                                   Foreground="{DynamicResource TextSecondaryBrush}">
+                            <Run Text="{Binding FileSystem, ElementName=Root, Converter={StaticResource NullToPlaceholderConverter}}" />
+                            <Run Text="  •  " />
+                            <Run Text="{Binding DiskType, ElementName=Root, Converter={StaticResource NullToPlaceholderConverter}}"
+                                 ToolTip="{Binding DiskType, ElementName=Root}" />
+                        </TextBlock>
+                    </StackPanel>
+                </Grid>
+
+                <ProgressBar Grid.Row="2"
+                             Margin="0,24,0,18"
+                             VerticalAlignment="Center"
+                             Maximum="100"
+                             Value="{Binding UsagePercentage, ElementName=Root}">
+                    <ProgressBar.Style>
+                        <Style BasedOn="{StaticResource DarkProgressBarStyle}"
+                               TargetType="{x:Type ProgressBar}">
+                            <Setter Property="Foreground" Value="{Binding AccentBrush, ElementName=Root}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding DiskName, ElementName=Root}" Value="C:">
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ProgressBar.Style>
+                </ProgressBar>
+
+                <Grid Grid.Row="3">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource MetricLabelStyle}" Text="Kullanılan" />
+                        <TextBlock Style="{StaticResource MetricValueStyle}"
+                                   Text="{Binding UsedSpace, ElementName=Root, Converter={StaticResource NullToPlaceholderConverter}}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Style="{StaticResource MetricLabelStyle}" Text="Boş" />
+                        <TextBlock Style="{StaticResource MetricValueStyle}"
+                                   Text="{Binding FreeSpace, ElementName=Root, Converter={StaticResource NullToPlaceholderConverter}}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Style="{StaticResource MetricLabelStyle}" Text="Toplam" />
+                        <TextBlock Style="{StaticResource MetricValueStyle}"
+                                   Text="{Binding TotalSpace, ElementName=Root, Converter={StaticResource NullToPlaceholderConverter}}" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+
+            <controls:MetricGaugeControl Grid.Column="1"
+                                         Maximum="100"
+                                         Minimum="0"
+                                         ShowSurface="False"
+                                         StatusAccentBrush="{Binding AccentBrush, ElementName=Root}"
+                                         StatusText="{Binding StatusText, ElementName=Root}"
+                                         Unit="%"
+                                         Value="{Binding UsagePercentage, ElementName=Root}">
+                <controls:MetricGaugeControl.Style>
+                    <Style TargetType="{x:Type controls:MetricGaugeControl}">
+                        <Setter Property="AccentBrush" Value="{DynamicResource SuccessBrush}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding DiskName, ElementName=Root}" Value="C:">
+                                <Setter Property="AccentBrush" Value="{DynamicResource AccentBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding DiskName, ElementName=Root}" Value="D:">
+                                <Setter Property="AccentBrush" Value="{DynamicResource SuccessBrush}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </controls:MetricGaugeControl.Style>
+            </controls:MetricGaugeControl>
+        </Grid>
+    </Border>
+</UserControl>

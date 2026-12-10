@@ -1,0 +1,1 @@
+dotnet run --project .\src\BilgisayarSaglikKontrol.Wpf\BilgisayarSaglikKontrol.Wpf.csproj -c Release

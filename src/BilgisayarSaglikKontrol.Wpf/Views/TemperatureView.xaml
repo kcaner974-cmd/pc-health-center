@@ -1,0 +1,175 @@
+<UserControl x:Class="BilgisayarSaglikKontrol.Wpf.Views.TemperatureView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:BilgisayarSaglikKontrol.Wpf.Controls">
+    <ScrollViewer HorizontalContentAlignment="Stretch"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+        <Grid Margin="32"
+              Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType={x:Type ScrollViewer}}, Converter={StaticResource SubtractDoubleConverter}, ConverterParameter=64}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <controls:PageHeaderControl IconSource="/BilgisayarSaglikKontrol.Wpf;component/assets/Images/Temperature/temperature.png"
+                                        IconSize="72"
+                                        Title="CPU Kullanımı ve GPU Sıcaklığı"
+                                        Subtitle="İşlemci kullanımını ve ekran kartı sıcaklığını gerçek zamanlı olarak izleyin." />
+
+            <Border Grid.Row="1"
+                    Margin="0,24,0,0"
+                    Padding="14"
+                    Background="{DynamicResource SubtleSurfaceBrush}"
+                    BorderBrush="{DynamicResource DividerBrush}"
+                    BorderThickness="1"
+                    CornerRadius="10">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <WrapPanel HorizontalAlignment="Left"
+                               VerticalAlignment="Center">
+                        <Button
+                                Command="{Binding StartRecordingCommand}"
+                                Content="Oturumu Kaydet"
+                                Style="{StaticResource PrimaryButtonStyle}" />
+                        <Button
+                                Margin="10,0,0,0"
+                                Command="{Binding OpenReportsCommand}"
+                                Content="Raporları Aç"
+                                Style="{StaticResource SecondaryButtonStyle}" />
+                    </WrapPanel>
+
+                    <StackPanel Grid.Row="1"
+                                Margin="0,12,0,0"
+                                HorizontalAlignment="Stretch">
+                        <ProgressBar Width="180"
+                                     HorizontalAlignment="Left"
+                                     IsIndeterminate="True"
+                                     Style="{StaticResource DarkProgressBarStyle}"
+                                     Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <TextBlock Margin="0,6,0,0"
+                                   HorizontalAlignment="Left"
+                                   Style="{StaticResource CaptionStyle}"
+                                   Text="{Binding StatusMessage}"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="2" Margin="0,20,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <controls:SectionCard Margin="0,0,8,0"
+                                      AccentBrush="{DynamicResource AccentBrush}"
+                                      IconGlyph="&#xE950;"
+                                      Title="CPU Kullanımı">
+                    <controls:SectionCard.Body>
+                        <StackPanel>
+                            <TextBlock FontSize="34" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" Text="{Binding CpuUsage, Converter={StaticResource NullToPlaceholderConverter}}" />
+                            <ProgressBar Margin="0,12,0,15" Height="9" Maximum="100" Value="{Binding CpuUsageValue, Mode=OneWay}" Style="{StaticResource DarkProgressBarStyle}" />
+                            <controls:DetailRowControl Label="İşlemci" Value="{Binding CpuName}" />
+                            <controls:DetailRowControl Label="Saat Hızı" Value="{Binding CpuClockSpeed}" />
+                            <controls:DetailRowControl Label="Fan Hızı" Value="{Binding CpuFanSpeed}" />
+                            <TextBlock Margin="0,12,0,0" Style="{StaticResource CaptionStyle}" Text="CPU sıcaklığı cihaz tarafından desteklenmiyor." TextWrapping="Wrap" />
+                        </StackPanel>
+                    </controls:SectionCard.Body>
+                </controls:SectionCard>
+                <controls:TemperatureCardControl Grid.Column="1" Margin="8,0,0,0"
+                                                 AccentBrush="{DynamicResource SuccessBrush}"
+                                                 ClockSpeed="{Binding GpuClockSpeed}"
+                                                 FanSpeed="{Binding GpuFanSpeed}"
+                                                 HardwareName="{Binding GpuName}"
+                                                 MaximumTemperature="{Binding GpuMaximum}"
+                                                 StatusAccentBrush="{Binding GpuAccentBrush}"
+                                                 StatusText="{Binding GpuStatus}"
+                                                 Temperature="{Binding GpuTemperature}"
+                                                 Title="Ekran Kartı (GPU)"
+                                                 Usage="{Binding GpuUsage}" />
+            </Grid>
+
+            <controls:SpeedHistoryChartControl Grid.Row="3"
+                                               Margin="0,16,0,0"
+                                               Height="230"
+                                               ItemsSource="{Binding TemperatureHistory}"
+                                               PrimaryLabel="CPU Kullanımı"
+                                               PrimaryStroke="{DynamicResource AccentBrush}"
+                                               SecondaryLabel=""
+                                               SecondaryStroke="Transparent" />
+
+            <Border Grid.Row="4"
+                    Margin="0,12,0,32"
+                    Padding="14"
+                    Background="{DynamicResource SubtleSurfaceBrush}"
+                    BorderBrush="{DynamicResource DividerBrush}"
+                    BorderThickness="1"
+                    CornerRadius="9">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock FontFamily="{DynamicResource GlyphFontFamily}"
+                               FontSize="17"
+                               Foreground="{DynamicResource AccentBrush}"
+                               Text="&#xE946;" />
+                    <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                        <TextBlock Foreground="{DynamicResource SecondaryTextBrush}"
+                                   Text="{Binding StatusMessage}"
+                                   TextWrapping="Wrap" />
+                        <TextBlock Margin="0,5,0,0"
+                                   Foreground="{DynamicResource CriticalBrush}"
+                                   Text="{Binding ErrorMessage}"
+                                   TextWrapping="Wrap"
+                                   Visibility="{Binding ErrorMessage, Converter={StaticResource NullToVisibilityConverter}}" />
+                        <WrapPanel Margin="0,7,0,0">
+                            <TextBlock Style="{StaticResource CaptionStyle}" Text="CPU kaynağı: " />
+                            <TextBlock Style="{StaticResource CaptionStyle}"
+                                       Text="{Binding CpuSource, Converter={StaticResource NullToPlaceholderConverter}}" />
+                            <TextBlock Margin="18,0,0,0" Style="{StaticResource CaptionStyle}" Text="GPU kaynağı: " />
+                            <TextBlock Style="{StaticResource CaptionStyle}"
+                                       Text="{Binding GpuSource, Converter={StaticResource NullToPlaceholderConverter}}" />
+                            <TextBlock Margin="18,0,0,0" Style="{StaticResource CaptionStyle}" Text="Örnek: " />
+                            <TextBlock Style="{StaticResource CaptionStyle}" Text="{Binding SampleCount}" />
+                        </WrapPanel>
+                        <TextBlock Margin="0,5,0,0"
+                                   Style="{StaticResource CaptionStyle}"
+                                   Text="{Binding ReportPath}"
+                                   TextTrimming="CharacterEllipsis"
+                                   Visibility="{Binding ReportPath, Converter={StaticResource NullToVisibilityConverter}}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <controls:SectionCard Grid.Row="5"
+                                  Margin="0,12,0,32"
+                                  AccentBrush="{DynamicResource WarningBrush}"
+                                  IconGlyph="&#xE9D9;"
+                                  Title="Isı Etkisi Olan Uygulamalar">
+                <controls:SectionCard.Body>
+                    <Grid MinHeight="160">
+                        <DataGrid ItemsSource="{Binding ProcessHeatImpacts}"
+                                  AutoGenerateColumns="False"
+                                  Style="{StaticResource DarkDataGridStyle}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Width="2*" Binding="{Binding Name}" Header="Uygulama" />
+                                <DataGridTextColumn Width="*" Binding="{Binding CpuUsage}" Header="CPU Kullanımı" />
+                                <DataGridTextColumn Width="*" Binding="{Binding Impact}" Header="Olası Isı Etkisi" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Style="{StaticResource CaptionStyle}"
+                                   Text="İlk karşılaştırma örnekleri toplanıyor." />
+                    </Grid>
+                </controls:SectionCard.Body>
+            </controls:SectionCard>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,173 @@
+<UserControl x:Class="BilgisayarSaglikKontrol.Wpf.Controls.MetricGaugeControl"
+             x:Name="Root"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:BilgisayarSaglikKontrol.Wpf.Controls">
+    <Border>
+        <Border.Style>
+            <Style BasedOn="{StaticResource CardStyle}"
+                   TargetType="{x:Type Border}">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding ShowSurface, ElementName=Root}"
+                                 Value="False">
+                        <Setter Property="Background" Value="Transparent" />
+                        <Setter Property="BorderThickness" Value="0" />
+                        <Setter Property="Padding" Value="0" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Border.Style>
+
+        <Grid>
+            <Border Margin="-15.5"
+                    BorderBrush="{Binding AccentBrush, ElementName=Root}"
+                    BorderThickness="1"
+                    CornerRadius="7.5"
+                    IsHitTestVisible="False"
+                    Opacity="0.34"
+                    Visibility="{Binding ShowSurface, ElementName=Root, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="126" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Grid Visibility="{Binding Title, ElementName=Root, Converter={StaticResource NullToVisibilityConverter}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="{Binding IconSize, ElementName=Root}"
+                          Height="{Binding IconSize, ElementName=Root}"
+                          Margin="0,0,10,0">
+                        <Ellipse Width="7"
+                                 Height="7"
+                                 VerticalAlignment="Center"
+                                 Fill="{Binding AccentBrush, ElementName=Root}">
+                            <Ellipse.Style>
+                                <Style TargetType="{x:Type Ellipse}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IconSource, ElementName=Root}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <Image Stretch="Uniform"
+                               Source="{Binding IconSource, ElementName=Root}">
+                            <Image.Style>
+                                <Style TargetType="{x:Type Image}">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IconSource, ElementName=Root}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Image.Style>
+                        </Image>
+                    </Grid>
+                    <TextBlock Grid.Column="1"
+                               VerticalAlignment="Center"
+                               FontSize="13.5"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               Text="{Binding Title, ElementName=Root}"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip="{Binding Title, ElementName=Root}" />
+                </Grid>
+
+                <Grid Grid.Row="1" Margin="0,2,0,0">
+                    <controls:DashboardGaugeDial x:Name="Dial"
+                                                 AccentBrush="{Binding AccentBrush, ElementName=Root}"
+                                                 AutomationProperties.Name="{Binding Title, ElementName=Root}"
+                                                 Maximum="{Binding Maximum, ElementName=Root}"
+                                                 Minimum="{Binding Minimum, ElementName=Root}"
+                                                 Value="{Binding Value, ElementName=Root}" />
+
+                    <StackPanel Margin="0,79,0,0"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Top"
+                                Orientation="Horizontal"
+                                Visibility="{Binding HasGaugeValue, ElementName=Dial, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <TextBlock FontSize="30"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   Text="{Binding DisplayValue, ElementName=Dial, StringFormat={}{0:0.#}}" />
+                        <TextBlock Margin="4,0,0,5"
+                                   VerticalAlignment="Bottom"
+                                   FontSize="10.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Text="{Binding Unit, ElementName=Root}" />
+                    </StackPanel>
+
+                    <TextBlock Margin="0,80,0,0"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Top"
+                               FontSize="28"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               Text="--">
+                        <TextBlock.Style>
+                            <Style TargetType="{x:Type TextBlock}">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasGaugeValue, ElementName=Dial}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+
+                <StackPanel Grid.Row="2"
+                            Margin="0,-1,0,0"
+                            HorizontalAlignment="Stretch">
+                    <Grid Visibility="{Binding StatusText, ElementName=Root, Converter={StaticResource NullToVisibilityConverter}}">
+                        <controls:StatusBadgeControl HorizontalAlignment="Center"
+                                                     AccentBrush="{Binding StatusAccentBrush, ElementName=Root}"
+                                                     Text="{Binding StatusText, ElementName=Root}">
+                            <controls:StatusBadgeControl.Style>
+                                <Style TargetType="{x:Type controls:StatusBadgeControl}">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasGaugeValue, ElementName=Dial}" Value="False">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </controls:StatusBadgeControl.Style>
+                        </controls:StatusBadgeControl>
+                    </Grid>
+
+                    <Grid Margin="0,5,0,0"
+                          Visibility="{Binding EmptyText, ElementName=Root, Converter={StaticResource NullToVisibilityConverter}}">
+                        <TextBlock HorizontalAlignment="Center"
+                                   FontSize="10.5"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Text="{Binding EmptyText, ElementName=Root}"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap">
+                            <TextBlock.Style>
+                                <Style TargetType="{x:Type TextBlock}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasGaugeValue, ElementName=Dial}" Value="False">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

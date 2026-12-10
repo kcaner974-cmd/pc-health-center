@@ -1,0 +1,32 @@
+<UserControl x:Class="BilgisayarSaglikKontrol.Wpf.Controls.StatusBadgeControl"
+             x:Name="Root"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Style="{StaticResource StatusBadgeStyle}"
+            BorderBrush="{Binding AccentBrush, ElementName=Root}"
+            CornerRadius="8">
+        <Button Padding="0"
+                AutomationProperties.Name="{Binding DisplayText, ElementName=Root}"
+                HorizontalContentAlignment="Stretch"
+                VerticalContentAlignment="Stretch"
+                Background="Transparent"
+                BorderThickness="0"
+                Command="{Binding Command, ElementName=Root}"
+                CommandParameter="{Binding CommandParameter, ElementName=Root}"
+                Focusable="False"
+                IsTabStop="False">
+            <StackPanel Orientation="Horizontal">
+                <Ellipse Width="6"
+                         Height="6"
+                         Margin="0,0,7,0"
+                         VerticalAlignment="Center"
+                         Fill="{Binding AccentBrush, ElementName=Root}" />
+                <TextBlock VerticalAlignment="Center"
+                           FontSize="11.5"
+                           FontWeight="SemiBold"
+                           Foreground="{Binding AccentBrush, ElementName=Root}"
+                           Text="{Binding DisplayText, ElementName=Root, Converter={StaticResource NullToPlaceholderConverter}}" />
+            </StackPanel>
+        </Button>
+    </Border>
+</UserControl>
